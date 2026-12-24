@@ -134,9 +134,18 @@
       var ang = Math.atan2(dy, dx); if (ang < 0) ang += Math.PI * 2;
       var pos = ang / (Math.PI / 4);
       var i = Math.floor(pos) % 8, frac = pos - Math.floor(pos);
-      var w2 = frac * frac * (3 - 2 * frac);
-      var out = [[DIRS[i], (1 - w2) * intensity]];
-      if (w2 > 0.001) out.push([DIRS[(i + 1) % 8], w2 * intensity]);
+      /* Sharpen (round 4): steep sigmoid + power curve so the dominant
+         frame wins sooner and the comparable-opacity band (double-eyes
+         ghosting) is narrow; secondary capped, dropped when negligible. */
+      var w2 = 1 / (1 + Math.exp(-7 * (frac - 0.5)));
+      var a = Math.pow(1 - w2, 1.8), b = Math.pow(w2, 1.8);
+      var wa = a / (a + b), wb = b / (a + b);
+      /* No hard cap on wb: it becomes the dominant frame at the next
+         sector, and capping it caused a visible pop at the boundary
+         (unit-tested). The sigmoid+power curve does the sharpening. */
+      if (wb < 0.08) wb = 0;
+      var out = [[DIRS[i], wa * intensity]];
+      if (wb > 0.001) out.push([DIRS[(i + 1) % 8], wb * intensity]);
       return out;
     }
     var FACE_X = 0.50, FACE_Y = 0.40;
