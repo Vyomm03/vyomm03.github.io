@@ -105,7 +105,7 @@
      around the face (smooth follow, no segment snap); intensity by
      distance. Lip-sync: syllable-peak viseme timeline from Vyomm's
      headphone-mic intro recording. */
-  var AVATAR_V3 = true;
+  var AVATAR_V3 = false; /* Launch: still photo on main; avatar continues on avatar-dev branch */
   var hero = document.getElementById("hero");
   var avatar = document.getElementById("heroAvatar");
   var avatarFrames = {};
