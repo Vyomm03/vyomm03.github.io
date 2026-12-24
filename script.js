@@ -123,6 +123,7 @@
       img.className = "avatar-frame";
       img.alt = "";
       img.decoding = "async";
+      if (img.decode) img.decode().catch(function () {});
       img.src = "assets/avatar-" + name + ".jpg";
       avatar.appendChild(img);
       avatarFrames[name] = img;
@@ -140,37 +141,53 @@
       currentFrame = name;
     }
 
-    /* Gaze zones. x/y in [-1,1] relative to hero centre.
-       Enter a side zone only past the outer threshold; leave it only
-       inside the inner threshold (hysteresis), so hovering near a
-       boundary never flickers. Centre deadzone is deliberately large:
-       most of the hero keeps the calm centre frame. */
-    var GAZE_ENTER_X = 0.55, GAZE_EXIT_X = 0.38;
-    var GAZE_ENTER_Y = 0.62, GAZE_EXIT_Y = 0.45;
+    /* Gaze follows the cursor relative to the avatar's FACE.
+       Face sits at ~50% width / ~37% height of the avatar box
+       (frames padded so elbows clear the CSS feather). Small
+       deadzone around the face = looking at the visitor; beyond
+       it, dominant axis picks the frame, with hysteresis on the
+       deadzone edge. Cursor anywhere left of his face -> looks
+       left, right -> right, above -> up, below -> down.
+       Frame check (24 Dec): avatar-left.jpg eyes point screen-left,
+       avatar-right.jpg screen-right — not mirrored, no swap. */
+    var FACE_X = 0.50, FACE_Y = 0.37;
+    var DEAD_ENTER = 110, DEAD_EXIT = 70; /* px from face centre */
     var gazeZone = "centre";
-    function zoneFor(x, y, current) {
-      var ax = Math.abs(x), ay = Math.abs(y);
-      if (current === "left" && x < -GAZE_EXIT_X && ax >= ay) return "left";
-      if (current === "right" && x > GAZE_EXIT_X && ax >= ay) return "right";
-      if (current === "up" && y < -GAZE_EXIT_Y && ay > ax) return "up";
-      if (current === "down" && y > GAZE_EXIT_Y && ay > ax) return "down";
-      if (ax > GAZE_ENTER_X && ax >= ay) return x < 0 ? "left" : "right";
-      if (ay > GAZE_ENTER_Y && ay > ax) return y < 0 ? "up" : "down";
-      return "centre";
+    function zoneFor(dx, dy, current) {
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      var limit = current === "centre" ? DEAD_ENTER : DEAD_EXIT;
+      if (dist < limit) return "centre";
+      if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? "left" : "right";
+      return dy < 0 ? "up" : "down";
     }
-    function onPointerMove(e) {
-      if (avatarSpeaking || e.pointerType === "touch") return;
-      var r = hero.getBoundingClientRect();
-      var x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
-      var y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
-      var zone = zoneFor(x, y, gazeZone);
+    /* Cache avatar rect; refresh on resize/scroll only (no layout
+       read per pointermove = less lag). */
+    var avatarRect = null;
+    function refreshRect() { avatarRect = avatar.getBoundingClientRect(); }
+    refreshRect();
+    window.addEventListener("resize", refreshRect, { passive: true });
+    window.addEventListener("scroll", refreshRect, { passive: true });
+    var pendingMove = null, moveRaf = null;
+    function applyMove() {
+      moveRaf = null;
+      if (!pendingMove || avatarSpeaking || !avatarRect) return;
+      var faceX = avatarRect.left + avatarRect.width * FACE_X;
+      var faceY = avatarRect.top + avatarRect.height * FACE_Y;
+      var zone = zoneFor(pendingMove.x - faceX, pendingMove.y - faceY, gazeZone);
       if (zone !== gazeZone) {
         gazeZone = zone;
         if (!blinking) showFrame(zone === "centre" ? null : zone);
       }
     }
-    hero.addEventListener("pointermove", onPointerMove, { passive: true });
-    hero.addEventListener("pointerleave", function () {
+    function onPointerMove(e) {
+      if (avatarSpeaking || e.pointerType === "touch") return;
+      pendingMove = { x: e.clientX, y: e.clientY };
+      if (!moveRaf) moveRaf = requestAnimationFrame(applyMove);
+    }
+    /* Listen on the whole window so gaze follows even when the
+       cursor is over the headline, left of his face. */
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("pointerleave", function () {
       gazeZone = "centre";
       if (!avatarSpeaking && !blinking) showFrame(null);
     });
