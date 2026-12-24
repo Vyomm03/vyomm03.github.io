@@ -1,0 +1,551 @@
+/* Vyomm Mehta — personal site. Vanilla JS, no dependencies. */
+(function () {
+  "use strict";
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- Year ---------- */
+  var yearEl = document.getElementById("year");
+  if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+  /* ---------- Nav: shrink on scroll + mobile menu ---------- */
+  var nav = document.getElementById("siteNav");
+  var navToggle = document.getElementById("navToggle");
+  var navLinks = document.getElementById("navLinks");
+  function onScrollNav() {
+    if (nav) nav.classList.toggle("is-scrolled", window.scrollY > 40);
+  }
+  window.addEventListener("scroll", onScrollNav, { passive: true });
+  onScrollNav();
+  if (navToggle && navLinks) {
+    navToggle.addEventListener("click", function () {
+      var open = navLinks.classList.toggle("is-open");
+      navToggle.setAttribute("aria-expanded", String(open));
+      navToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    });
+    navLinks.addEventListener("click", function (e) {
+      if (e.target.tagName === "A") {
+        navLinks.classList.remove("is-open");
+        navToggle.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  /* ---------- Reveal on scroll ---------- */
+  var revealEls = document.querySelectorAll(".reveal");
+  if (reducedMotion || !("IntersectionObserver" in window)) {
+    revealEls.forEach(function (el) { el.classList.add("is-visible"); });
+  } else {
+    var revealObs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          revealObs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    revealEls.forEach(function (el, i) {
+      el.style.transitionDelay = Math.min(i % 4, 3) * 70 + "ms";
+      revealObs.observe(el);
+    });
+  }
+
+  /* ---------- Count-up proof numbers ---------- */
+  function countUp(el) {
+    var target = parseInt(el.getAttribute("data-count"), 10);
+    if (reducedMotion) { el.textContent = target; return; }
+    var start = null, duration = 1300;
+    function step(ts) {
+      if (!start) start = ts;
+      var p = Math.min((ts - start) / duration, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased);
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  var counters = document.querySelectorAll(".count");
+  if ("IntersectionObserver" in window) {
+    var countObs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) { countUp(entry.target); countObs.unobserve(entry.target); }
+      });
+    }, { threshold: 0.5 });
+    counters.forEach(function (el) { countObs.observe(el); });
+  } else {
+    counters.forEach(countUp);
+  }
+
+  /* ---------- Case-study filter pills + expandable cards ---------- */
+  var pills = document.querySelectorAll(".pill");
+  var caseCards = document.querySelectorAll(".case-card");
+  pills.forEach(function (pill) {
+    pill.addEventListener("click", function () {
+      pills.forEach(function (p) { p.classList.remove("is-active"); });
+      pill.classList.add("is-active");
+      var f = pill.getAttribute("data-filter");
+      caseCards.forEach(function (card) {
+        var show = f === "all" || card.getAttribute("data-standard") === f;
+        card.classList.toggle("is-filtered-out", !show);
+      });
+    });
+  });
+  document.querySelectorAll(".case-toggle").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var body = btn.nextElementSibling;
+      var open = body.hidden;
+      body.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+      btn.firstChild.textContent = open ? "Hide the short version " : "The short version ";
+    });
+  });
+
+  /* ---------- Avatar gaze simulation ----------
+     Subtle translate/tilt toward the cursor (smooth lerp), easing back
+     to centre when idle. Touch-drag works on mobile. Still under
+     prefers-reduced-motion. True gaze frames replace this later. */
+  var hero = document.getElementById("hero");
+  var avatar = document.getElementById("heroAvatar");
+  if (hero && avatar && !reducedMotion) {
+    var targetX = 0, targetY = 0, curX = 0, curY = 0, idleTimer = null, rafId = null;
+    function animateGaze() {
+      curX += (targetX - curX) * 0.06;
+      curY += (targetY - curY) * 0.06;
+      avatar.style.transform =
+        "translate(" + (curX * 10).toFixed(2) + "px," + (curY * 7).toFixed(2) + "px)" +
+        " rotate(" + (curX * 1.1).toFixed(3) + "deg) scale(1.015)";
+      if (Math.abs(targetX - curX) > 0.001 || Math.abs(targetY - curY) > 0.001) {
+        rafId = requestAnimationFrame(animateGaze);
+      } else { rafId = null; }
+    }
+    function kickGaze() { if (!rafId) rafId = requestAnimationFrame(animateGaze); }
+    function pointGaze(clientX, clientY) {
+      var r = hero.getBoundingClientRect();
+      targetX = Math.max(-1, Math.min(1, ((clientX - r.left) / r.width) * 2 - 1));
+      targetY = Math.max(-1, Math.min(1, ((clientY - r.top) / r.height) * 2 - 1));
+      kickGaze();
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(function () { targetX = 0; targetY = 0; kickGaze(); }, 2600);
+    }
+    hero.addEventListener("pointermove", function (e) { pointGaze(e.clientX, e.clientY); });
+    hero.addEventListener("pointerleave", function () { targetX = 0; targetY = 0; kickGaze(); });
+    hero.addEventListener("touchmove", function (e) {
+      if (e.touches.length) pointGaze(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+  }
+
+  /* ---------- Tap-to-hear intro ----------
+     Tries assets/intro.mp3 first (Vyomm's own recording, dropped in
+     later); falls back to speechSynthesis reading the approved script.
+     Never autoplays. */
+  var introWidget = document.getElementById("introWidget");
+  var introBtn = document.getElementById("introBtn");
+  var introIcon = document.getElementById("introIcon");
+  var progressBar = document.getElementById("introProgressBar");
+  var transcriptToggle = document.getElementById("transcriptToggle");
+  var transcript = document.getElementById("introTranscript");
+  var SCRIPT = "Hi, I'm Vyomm Mehta, a Chartered Accountant in IFRS advisory at KPMG. " +
+    "I turn complex accounting into clear decisions — and repetitive work into automation. " +
+    "Scroll down, I'll show you.";
+
+  if (transcriptToggle && transcript) {
+    transcriptToggle.addEventListener("click", function () {
+      var show = transcript.hidden;
+      transcript.hidden = !show;
+      transcriptToggle.setAttribute("aria-expanded", String(show));
+    });
+  }
+  /* Fade the intro widget out once the hero is scrolled past */
+  if (introWidget && hero && "IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      introWidget.classList.toggle("is-hidden", !entries[0].isIntersecting);
+    }, { threshold: 0.18 }).observe(hero);
+  }
+
+  var audio = null, audioFailed = false, playing = false, usingTTS = false;
+  var ttsTimer = null, ttsElapsed = 0, TTS_DURATION = 13000;
+
+  function setPlayingUI(isPlaying) {
+    playing = isPlaying;
+    if (!introBtn) return;
+    introBtn.classList.toggle("is-playing", isPlaying);
+    introBtn.setAttribute("aria-pressed", String(isPlaying));
+    introBtn.setAttribute("aria-label", isPlaying ? "Pause Vyomm's spoken introduction" : "Play Vyomm's spoken introduction");
+    introIcon.textContent = isPlaying ? "❚❚" : "▶";
+    if (!isPlaying && progressBar) progressBar.style.width = "0%";
+  }
+  function stopTTSProgress() { if (ttsTimer) { clearInterval(ttsTimer); ttsTimer = null; } }
+  function startTTSProgress() {
+    stopTTSProgress();
+    var last = Date.now();
+    ttsTimer = setInterval(function () {
+      var now = Date.now();
+      ttsElapsed += now - last; last = now;
+      if (progressBar) progressBar.style.width = Math.min(100, (ttsElapsed / TTS_DURATION) * 100) + "%";
+    }, 200);
+  }
+  function speakScript() {
+    if (!("speechSynthesis" in window)) { setPlayingUI(false); return; }
+    usingTTS = true;
+    window.speechSynthesis.cancel();
+    var utter = new SpeechSynthesisUtterance(SCRIPT);
+    utter.rate = 0.98;
+    var voices = window.speechSynthesis.getVoices();
+    var preferred = voices.filter(function (v) { return /en[-_]IN/i.test(v.lang); })[0] ||
+                    voices.filter(function (v) { return /^en/i.test(v.lang); })[0];
+    if (preferred) utter.voice = preferred;
+    utter.onend = function () { stopTTSProgress(); ttsElapsed = 0; setPlayingUI(false); };
+    utter.onerror = utter.onend;
+    ttsElapsed = 0;
+    window.speechSynthesis.speak(utter);
+    setPlayingUI(true);
+    startTTSProgress();
+  }
+  function playIntro() {
+    if (audioFailed) { speakScript(); return; }
+    if (!audio) {
+      audio = new Audio("assets/intro.mp3");
+      audio.preload = "auto";
+      audio.addEventListener("timeupdate", function () {
+        if (audio.duration && progressBar) {
+          progressBar.style.width = (audio.currentTime / audio.duration) * 100 + "%";
+        }
+      });
+      audio.addEventListener("ended", function () { setPlayingUI(false); });
+      audio.addEventListener("error", function () {
+        if (!audioFailed) { audioFailed = true; if (playing && !usingTTS) speakScript(); }
+      });
+    }
+    usingTTS = false;
+    var promise = audio.play();
+    setPlayingUI(true);
+    if (promise && promise.catch) {
+      promise.catch(function () { audioFailed = true; if (!usingTTS) speakScript(); });
+    }
+  }
+  function pauseIntro() {
+    if (usingTTS && "speechSynthesis" in window) {
+      window.speechSynthesis.pause();
+      stopTTSProgress();
+    } else if (audio) {
+      audio.pause();
+    }
+    setPlayingUI(false);
+    /* keep progress where it paused */
+    if (usingTTS && progressBar) {
+      progressBar.style.width = Math.min(100, (ttsElapsed / TTS_DURATION) * 100) + "%";
+    }
+  }
+  function resumeIntro() {
+    if (usingTTS && "speechSynthesis" in window && window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+      setPlayingUI(true);
+      startTTSProgress();
+    } else {
+      playIntro();
+    }
+  }
+  var introStarted = false;
+  if (introBtn) {
+    introBtn.addEventListener("click", function () {
+      if (playing) { pauseIntro(); return; }
+      if (introStarted) { resumeIntro(); return; }
+      introStarted = true;
+      playIntro();
+    });
+  }
+
+  /* ---------- Chess Puzzle Ladder ----------
+     10 puzzles, White to move, increasing difficulty.
+     Each puzzle: placement {square: piece} (uppercase = White),
+     solutions = list of accepted lines, moves in UCI (e2e4),
+     alternating White / Black. Opponent replies auto-play. */
+  var GLYPH = { K: "♚", Q: "♛", R: "♜", B: "♝", N: "♞", P: "♟" };
+  var PUZZLES = [
+    { title: "Puzzle 1 · ~800 — The back rank", hint: "The king's own pawns are his prison. One rook move ends it.",
+      placement: { g1: "K", e1: "R", f2: "P", g2: "P", h2: "P", g8: "k", f7: "p", g7: "p", h7: "p" },
+      solutions: [["e1e8"]] },
+    { title: "Puzzle 2 · ~900 — Queen to the eighth", hint: "Same prison, different jailer. Your queen reaches the back rank in one move.",
+      placement: { g1: "K", f3: "Q", f2: "P", g2: "P", h2: "P", h8: "k", a7: "p", b7: "p", g7: "p", h7: "p" },
+      solutions: [["f3f8"]] },
+    { title: "Puzzle 3 · ~1000 — The scholar's mate", hint: "f7 is defended only by the king. Who protects your queen if she takes it?",
+      placement: { g1: "K", h5: "Q", c4: "B", e4: "P", f2: "P", g2: "P", h2: "P",
+                   e8: "k", d8: "q", c5: "b", e5: "p", f7: "p", g7: "p", h7: "p" },
+      solutions: [["h5f7"]] },
+    { title: "Puzzle 4 · ~1100 — The knight fork", hint: "One knight move attacks the king and the queen at the same time.",
+      placement: { g1: "K", d5: "N", h6: "B", f2: "P", g2: "P", h2: "P",
+                   g8: "k", c8: "q", a7: "p", f7: "p", g7: "p", h7: "p" },
+      solutions: [["d5e7", "g8h8", "e7c8"]] },
+    { title: "Puzzle 5 · ~1200 — The discovered attack", hint: "Your knight is standing in your rook's way. Move it somewhere it also attacks the queen.",
+      placement: { g1: "K", e1: "R", e5: "N", f2: "P", g2: "P", h2: "P",
+                   e8: "k", d8: "q", c8: "b", a7: "p", d7: "p", f7: "p", g7: "p", h7: "p" },
+      solutions: [["e5c6", "e8f8", "c6d8"]] },
+    { title: "Puzzle 6 · ~1300 — The pinned knight", hint: "The knight on c6 cannot move — your bishop pins it to the king. Attack it with a pawn.",
+      placement: { g1: "K", b5: "B", d4: "P", e4: "P", f2: "P", g2: "P", h2: "P",
+                   e8: "k", d8: "q", c8: "b", c6: "n", a7: "p", b7: "p", d6: "p", e5: "p", f7: "p", g7: "p", h7: "p" },
+      solutions: [["d4d5", "a7a6", "d5c6", "b7c6", "b5a4"]] },
+    { title: "Puzzle 7 · ~1400 — The rook sacrifice", hint: "Mate in two. Offer the rook on e8 — or the queen. Either decoy works.",
+      placement: { g1: "K", a4: "Q", e1: "R", f2: "P", g2: "P", h2: "P",
+                   g8: "k", f8: "r", a7: "p", b7: "p", f7: "p", g7: "p", h7: "p" },
+      solutions: [["e1e8", "f8e8", "a4e8"], ["a4e8", "f8e8", "e1e8"]] },
+    { title: "Puzzle 8 · ~1500 — The smothered mate", hint: "Mate in two. Sacrifice the queen on g8 and let the knight finish a king smothered by his own pieces.",
+      placement: { g1: "K", b3: "Q", h6: "N", f2: "P", g2: "P", h2: "P",
+                   h8: "k", f8: "r", a7: "p", g7: "p", h7: "p" },
+      solutions: [["b3g8", "f8g8", "h6f7"]] },
+    { title: "Puzzle 9 · ~1600 — Three attackers", hint: "Mate in three. The d8 square is defended twice — so attack it three times.",
+      placement: { g1: "K", b6: "Q", d1: "R", d2: "R", f2: "P", g2: "P", h2: "P",
+                   g8: "k", a8: "r", e7: "b", f7: "p", g7: "p", h7: "p" },
+      solutions: [["b6d8", "a8d8", "d2d8", "e7d8", "d1d8"],
+                  ["d2d8", "a8d8", "b6d8", "e7d8", "d1d8"]] },
+    { title: "Puzzle 10 · ~1750 — Boden's mate", hint: "Mate in two. A queen sacrifice on c6 opens the diagonal your bishop has been dreaming about.",
+      placement: { g1: "K", d5: "Q", c4: "B", f4: "B", d1: "R", e4: "P", f2: "P", g2: "P", h2: "P",
+                   c8: "k", d8: "r", a7: "p", b7: "p", c6: "p", e7: "p" },
+      solutions: [["d5c6", "b7c6", "c4a6"]] }
+  ];
+
+  var boardEl = document.getElementById("chessBoard");
+  if (boardEl) {
+    var msgEl = document.getElementById("chessMessage");
+    var titleEl = document.getElementById("puzzleTitle");
+    var numEl = document.getElementById("puzzleNum");
+    var scoreEl = document.getElementById("chessScore");
+    var streakEl = document.getElementById("chessStreak");
+    var bestEl = document.getElementById("chessBest");
+    var dotsEl = document.getElementById("chessDots");
+    var nextBtn = document.getElementById("nextBtn");
+    var shareWrap = document.getElementById("chessShare");
+    var shareBtn = document.getElementById("shareBtn");
+    var shareFeedback = document.getElementById("shareFeedback");
+
+    var FILES = "abcdefgh";
+    var state = {
+      idx: 0, placement: {}, step: 0, candidates: [], selected: null,
+      solved: {}, score: 0, streak: 0, flawed: false, finished: false, busy: false,
+      best: parseInt(localStorage.getItem("vyomm-ladder-best") || "0", 10) || 0
+    };
+    bestEl.textContent = state.best;
+
+    PUZZLES.forEach(function () {
+      var d = document.createElement("span");
+      d.className = "chess-dot";
+      dotsEl.appendChild(d);
+    });
+    var dots = dotsEl.children;
+
+    function squareName(file, rank) { return FILES[file] + (rank + 1); }
+
+    function render(lastMove, hintSquare) {
+      boardEl.innerHTML = "";
+      for (var rank = 7; rank >= 0; rank--) {
+        for (var file = 0; file < 8; file++) {
+          var sq = squareName(file, rank);
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "sq " + ((file + rank) % 2 === 1 ? "sq-light" : "sq-dark");
+          btn.setAttribute("role", "gridcell");
+          btn.dataset.square = sq;
+          if (state.selected === sq) btn.classList.add("is-selected");
+          if (lastMove && (lastMove.slice(0, 2) === sq || lastMove.slice(2, 4) === sq)) btn.classList.add("is-last");
+          if (hintSquare === sq) btn.classList.add("is-hint");
+          var piece = state.placement[sq];
+          var label = sq + (piece ? ", " + (piece === piece.toUpperCase() ? "white " : "black ") + piece.toUpperCase() : ", empty");
+          btn.setAttribute("aria-label", label);
+          if (piece) {
+            var span = document.createElement("span");
+            span.className = piece === piece.toUpperCase() ? "piece-w" : "piece-b";
+            span.textContent = GLYPH[piece.toUpperCase()];
+            btn.appendChild(span);
+          }
+          if (file === 0) {
+            var rc = document.createElement("span");
+            rc.className = "sq-coord sq-coord-rank";
+            rc.textContent = rank + 1;
+            btn.appendChild(rc);
+          }
+          if (rank === 0) {
+            var fc = document.createElement("span");
+            fc.className = "sq-coord sq-coord-file";
+            fc.textContent = FILES[file];
+            btn.appendChild(fc);
+          }
+          btn.addEventListener("click", onSquareClick);
+          boardEl.appendChild(btn);
+        }
+      }
+    }
+
+    function setMessage(text, kind) {
+      msgEl.textContent = text;
+      msgEl.className = "chess-message" + (kind ? " is-" + kind : "");
+    }
+
+    function updatePanel() {
+      numEl.textContent = (state.idx + 1) + " / " + PUZZLES.length;
+      scoreEl.textContent = state.score;
+      streakEl.textContent = state.streak;
+      bestEl.textContent = state.best;
+      titleEl.textContent = PUZZLES[state.idx].title + " — White to move";
+      for (var i = 0; i < dots.length; i++) {
+        dots[i].classList.toggle("is-solved", !!state.solved[i]);
+        dots[i].classList.toggle("is-current", i === state.idx);
+      }
+    }
+
+    function loadPuzzle(idx) {
+      state.idx = idx;
+      state.placement = Object.assign({}, PUZZLES[idx].placement);
+      state.step = 0;
+      state.candidates = PUZZLES[idx].solutions.map(function (line) { return line.slice(); });
+      state.selected = null;
+      state.flawed = false;
+      state.finished = false;
+      state.busy = false;
+      nextBtn.hidden = true;
+      shareWrap.hidden = true;
+      setMessage("White to move. Find the best move.");
+      render(null, null);
+      updatePanel();
+    }
+
+    function applyMove(uci) {
+      var from = uci.slice(0, 2), to = uci.slice(2, 4);
+      state.placement[to] = state.placement[from];
+      delete state.placement[from];
+    }
+
+    function solvePuzzle() {
+      state.finished = true;
+      var firstSolve = !state.solved[state.idx];
+      state.solved[state.idx] = true;
+      if (firstSolve) {
+        state.score += state.flawed ? 40 : 100;
+        if (!state.flawed) {
+          state.streak += 1;
+          if (state.streak > state.best) {
+            state.best = state.streak;
+            localStorage.setItem("vyomm-ladder-best", String(state.best));
+          }
+        } else {
+          state.streak = 0;
+        }
+      }
+      var solvedCount = Object.keys(state.solved).length;
+      if (state.idx === PUZZLES.length - 1) {
+        setMessage("Ladder complete — you solved " + solvedCount + " of " + PUZZLES.length +
+          " for " + state.score + " points. Vyomm would be impressed.", "good");
+        shareWrap.hidden = false;
+      } else {
+        setMessage("Solved. " + (state.flawed ? "Onwards — a clean solve earns more." : "Clean solve, full points."), "good");
+        nextBtn.hidden = false;
+      }
+      updatePanel();
+    }
+
+    function onSquareClick(e) {
+      if (state.finished || state.busy) return;
+      var sq = e.currentTarget.dataset.square;
+      var piece = state.placement[sq];
+      if (!state.selected) {
+        if (piece && piece === piece.toUpperCase()) {
+          state.selected = sq;
+          render(null, null);
+        }
+        return;
+      }
+      if (sq === state.selected) {
+        state.selected = null;
+        render(null, null);
+        return;
+      }
+      if (piece && piece === piece.toUpperCase()) {
+        state.selected = sq;
+        render(null, null);
+        return;
+      }
+      var uci = state.selected + sq;
+      var matching = state.candidates.filter(function (line) { return line[state.step] === uci; });
+      state.selected = null;
+      if (!matching.length) {
+        state.flawed = true;
+        state.score = Math.max(0, state.score - 10);
+        setMessage("Not the move. Look again — what is the position asking for?", "bad");
+        boardEl.classList.remove("shake");
+        void boardEl.offsetWidth;
+        boardEl.classList.add("shake");
+        render(null, null);
+        updatePanel();
+        return;
+      }
+      state.candidates = matching;
+      applyMove(uci);
+      state.step += 1;
+      render(uci, null);
+      if (state.step >= state.candidates[0].length) { solvePuzzle(); return; }
+      /* Opponent reply */
+      state.busy = true;
+      setMessage("Good. Black replies…");
+      setTimeout(function () {
+        var reply = state.candidates[0][state.step];
+        applyMove(reply);
+        state.step += 1;
+        state.busy = false;
+        render(reply, null);
+        if (state.step >= state.candidates[0].length) { solvePuzzle(); return; }
+        setMessage("Your move again — finish it.");
+      }, reducedMotion ? 60 : 520);
+    }
+
+    document.getElementById("hintBtn").addEventListener("click", function () {
+      if (state.finished) return;
+      state.flawed = true;
+      state.score = Math.max(0, state.score - 20);
+      var next = state.candidates[0][state.step];
+      setMessage("Hint: " + PUZZLES[state.idx].hint, "");
+      render(null, next ? next.slice(0, 2) : null);
+      updatePanel();
+    });
+
+    document.getElementById("solutionBtn").addEventListener("click", function () {
+      if (state.finished) return;
+      state.flawed = true;
+      state.busy = true;
+      var line = state.candidates[0].slice(state.step);
+      setMessage("Solution: " + state.candidates[0].join(" · "));
+      var i = 0;
+      (function playNext() {
+        if (i >= line.length) { state.busy = false; solvePuzzle(); return; }
+        applyMove(line[i]);
+        render(line[i], null);
+        i += 1;
+        setTimeout(playNext, reducedMotion ? 80 : 650);
+      })();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", function () {
+      var keepSolved = state.solved, keepScore = state.score, keepStreak = state.streak;
+      loadPuzzle(state.idx);
+      state.solved = keepSolved; state.score = keepScore; state.streak = keepStreak;
+      updatePanel();
+    });
+
+    nextBtn.addEventListener("click", function () {
+      if (state.idx < PUZZLES.length - 1) loadPuzzle(state.idx + 1);
+    });
+
+    shareBtn.addEventListener("click", function () {
+      var solvedCount = Object.keys(state.solved).length;
+      var text = "I climbed Vyomm Mehta's Chess Puzzle Ladder: " + solvedCount + "/" +
+        PUZZLES.length + " puzzles solved, " + state.score + " points, best streak " +
+        state.best + ". Can you reach the top?";
+      function done() { shareFeedback.textContent = "Copied — paste it anywhere."; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {
+          shareFeedback.textContent = text;
+        });
+      } else {
+        shareFeedback.textContent = text;
+      }
+    });
+
+    loadPuzzle(0);
+  }
+})();
