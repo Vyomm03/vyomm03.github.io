@@ -99,16 +99,12 @@
     });
   });
 
-  /* ---------- Avatar v3: gaze frames, blink, lip-sync ----------
-     REVERT SWITCH: set AVATAR_V3 = false to restore the previous
-     still-avatar behaviour instantly (no frames, no blink, no lip-sync;
-     intro audio still plays). Flip + redeploy script.js only.
-
-     Fix round (24 Dec): discrete gaze zones with a large centre
-     deadzone and hysteresis. Exactly one frame is fully opaque at
-     rest — no partial-opacity double-exposure (that read as blur),
-     no container transform (that read as shake), no idle look-around.
-     Zone changes crossfade in ~110ms. Touch: static centre + blink. */
+  /* ---------- Avatar v3: 8-direction gaze, blink, lip-sync ----------
+     REVERT SWITCH: AVATAR_V3=false restores still avatar instantly.
+     Round 3: gaze blends adjacent direction frames by cursor angle
+     around the face (smooth follow, no segment snap); intensity by
+     distance. Lip-sync: syllable-peak viseme timeline from Vyomm's
+     headphone-mic intro recording. */
   var AVATAR_V3 = true;
   var hero = document.getElementById("hero");
   var avatar = document.getElementById("heroAvatar");
@@ -116,159 +112,107 @@
   var avatarSpeaking = false;
   var avatarSetSpeaking = function () {};
   if (AVATAR_V3 && hero && avatar && !reducedMotion) {
-    var FRAME_NAMES = ["left", "right", "up", "down", "blink",
-                       "mouth-small", "mouth-wide", "mouth-smile"];
+    var DIRS = ["right","down-right","down","down-left","left","up-left","up","up-right"];
+    var FRAME_NAMES = DIRS.concat(["blink","mouth-small","mouth-wide","mouth-smile","mouth-round","mouth-teeth","mouth-closed"]);
     FRAME_NAMES.forEach(function (name) {
       var img = new Image();
-      img.className = "avatar-frame";
-      img.alt = "";
-      img.decoding = "async";
-      if (img.decode) img.decode().catch(function () {});
+      img.className = "avatar-frame"; img.alt = ""; img.decoding = "async";
       img.src = "assets/avatar-" + name + ".jpg";
-      avatar.appendChild(img);
-      avatarFrames[name] = img;
+      if (img.decode) img.decode().catch(function () {});
+      avatar.appendChild(img); avatarFrames[name] = img;
     });
+    function setOp(name, v) { avatarFrames[name].style.opacity = v.toFixed(3); }
+    function clearAll() { FRAME_NAMES.forEach(function (n) { setOp(n, 0); }); }
 
-    /* Show exactly one overlay frame (or none = centre base image).
-       Opacity is only ever 0 or 1; the 110ms CSS transition on
-       .avatar-frame provides the brief crossfade during a swap. */
-    var currentFrame = null;
-    function showFrame(name) {
-      if (name === currentFrame) return;
-      FRAME_NAMES.forEach(function (n) {
-        avatarFrames[n].style.opacity = n === name ? "1" : "0";
-      });
-      currentFrame = name;
+    /* Angle -> adjacent-frame weights. Angle 0 = right, clockwise
+       (screen coords, y down). Returns [[dir,weight],...] sum=1. */
+    function gazeWeights(dx, dy) {
+      var dist = Math.sqrt(dx*dx + dy*dy);
+      var intensity = Math.max(0, Math.min(1, (dist - 90) / (320 - 90)));
+      intensity = intensity * intensity * (3 - 2 * intensity); /* smoothstep */
+      if (intensity <= 0) return [];
+      var ang = Math.atan2(dy, dx); if (ang < 0) ang += Math.PI * 2;
+      var pos = ang / (Math.PI / 4);
+      var i = Math.floor(pos) % 8, frac = pos - Math.floor(pos);
+      var w2 = frac * frac * (3 - 2 * frac);
+      var out = [[DIRS[i], (1 - w2) * intensity]];
+      if (w2 > 0.001) out.push([DIRS[(i + 1) % 8], w2 * intensity]);
+      return out;
     }
-
-    /* Gaze follows the cursor relative to the avatar's FACE.
-       Face sits at ~50% width / ~37% height of the avatar box
-       (frames padded so elbows clear the CSS feather). Small
-       deadzone around the face = looking at the visitor; beyond
-       it, dominant axis picks the frame, with hysteresis on the
-       deadzone edge. Cursor anywhere left of his face -> looks
-       left, right -> right, above -> up, below -> down.
-       Frame check (24 Dec): avatar-left.jpg eyes point screen-left,
-       avatar-right.jpg screen-right — not mirrored, no swap. */
-    var FACE_X = 0.50, FACE_Y = 0.37;
-    var DEAD_ENTER = 110, DEAD_EXIT = 70; /* px from face centre */
-    var gazeZone = "centre";
-    function zoneFor(dx, dy, current) {
-      var dist = Math.sqrt(dx * dx + dy * dy);
-      var limit = current === "centre" ? DEAD_ENTER : DEAD_EXIT;
-      if (dist < limit) return "centre";
-      if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? "left" : "right";
-      return dy < 0 ? "up" : "down";
-    }
-    /* Cache avatar rect; refresh on resize/scroll only (no layout
-       read per pointermove = less lag). */
-    var avatarRect = null;
+    var FACE_X = 0.50, FACE_Y = 0.40;
+    var avatarRect = null, blinking = false, lastGaze = [];
     function refreshRect() { avatarRect = avatar.getBoundingClientRect(); }
     refreshRect();
     window.addEventListener("resize", refreshRect, { passive: true });
     window.addEventListener("scroll", refreshRect, { passive: true });
-    var pendingMove = null, moveRaf = null;
-    function applyMove() {
-      moveRaf = null;
-      if (!pendingMove || avatarSpeaking || !avatarRect) return;
-      var faceX = avatarRect.left + avatarRect.width * FACE_X;
-      var faceY = avatarRect.top + avatarRect.height * FACE_Y;
-      var zone = zoneFor(pendingMove.x - faceX, pendingMove.y - faceY, gazeZone);
-      if (zone !== gazeZone) {
-        gazeZone = zone;
-        if (!blinking) showFrame(zone === "centre" ? null : zone);
+    var pending = null, raf = null, curTX = 0, curTY = 0, tgtTX = 0, tgtTY = 0;
+    function applyGaze() {
+      raf = null;
+      if (!pending || avatarSpeaking || !avatarRect) return;
+      var dx = pending.x - (avatarRect.left + avatarRect.width * FACE_X);
+      var dy = pending.y - (avatarRect.top + avatarRect.height * FACE_Y);
+      lastGaze = gazeWeights(dx, dy);
+      if (!blinking) {
+        DIRS.forEach(function (d) { setOp(d, 0); });
+        lastGaze.forEach(function (p) { setOp(p[0], p[1]); });
       }
+      /* micro head-shift toward cursor, max 3px, eased, no rotation */
+      var dist = Math.sqrt(dx*dx + dy*dy) || 1;
+      var m = Math.min(1, dist / 320) * 3;
+      tgtTX = dx / dist * m; tgtTY = dy / dist * m;
+      curTX += (tgtTX - curTX) * 0.35; curTY += (tgtTY - curTY) * 0.35;
+      avatar.style.transform = "translate(" + curTX.toFixed(2) + "px," + curTY.toFixed(2) + "px)";
+      if (Math.abs(tgtTX - curTX) > 0.05 || Math.abs(tgtTY - curTY) > 0.05)
+        raf = requestAnimationFrame(applyGaze);
     }
-    function onPointerMove(e) {
+    window.addEventListener("pointermove", function (e) {
       if (avatarSpeaking || e.pointerType === "touch") return;
-      pendingMove = { x: e.clientX, y: e.clientY };
-      if (!moveRaf) moveRaf = requestAnimationFrame(applyMove);
-    }
-    /* Listen on the whole window so gaze follows even when the
-       cursor is over the headline, left of his face. */
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
+      pending = { x: e.clientX, y: e.clientY };
+      if (!raf) raf = requestAnimationFrame(applyGaze);
+    }, { passive: true });
     document.addEventListener("pointerleave", function () {
-      gazeZone = "centre";
-      if (!avatarSpeaking && !blinking) showFrame(null);
+      lastGaze = []; tgtTX = 0; tgtTY = 0;
+      if (!avatarSpeaking && !blinking) DIRS.forEach(function (d) { setOp(d, 0); });
+      avatar.style.transform = "";
     });
-
-    /* Blink: both eyes, ~160ms, every 4.5–5.5s. Clean swap over
-       whatever gaze frame is showing, then back to it. */
-    var blinking = false;
     (function scheduleBlink() {
       setTimeout(function () {
         if (!document.hidden && !avatarSpeaking) {
-          blinking = true;
-          showFrame("blink");
+          blinking = true; clearAll(); setOp("blink", 1);
           setTimeout(function () {
             blinking = false;
-            if (!avatarSpeaking) {
-              showFrame(gazeZone === "centre" ? null : gazeZone);
-            }
+            if (!avatarSpeaking) { setOp("blink", 0); lastGaze.forEach(function (p) { setOp(p[0], p[1]); }); }
           }, 160);
         }
         scheduleBlink();
       }, 4500 + Math.random() * 1000);
     })();
 
-    /* Lip-sync: discrete mouth-frame swaps (never partial opacity),
-       driven by intro audio amplitude + viseme windows from the
-       recording's word timings (seconds, cleaned intro.mp3).
-       Minimum hold 110ms per shape so it never flickers. */
-    var SMILE_WINDOWS = [[0, 0.9], [9.05, 10.15], [14.45, 15.55]];
-    var WIDE_WINDOWS = [[7.45, 8.25], [12.15, 12.95], [13.65, 14.35]];
-    function inWindows(windows, t) {
-      for (var i = 0; i < windows.length; i++) {
-        if (t >= windows[i][0] && t <= windows[i][1]) return true;
-      }
-      return false;
-    }
-    var audioCtx = null, analyser = null, lipRaf = null, smoothAmp = 0;
-    var mouthFrame = null, mouthSince = 0;
+    /* Lip-sync viseme timeline: [time, shape] from syllable peaks of
+       the intro recording; shapes map to mouth-* frames. */
+    var VISEMES = [[0.28,"wide"],[0.55,"closed"],[1.44,"closed"],[1.68,"small"],[1.84,"teeth"],[2.08,"small"],[2.36,"wide"],[2.5,"closed"],[3.04,"small"],[3.32,"teeth"],[3.52,"small"],[3.72,"small"],[4.0,"teeth"],[4.28,"small"],[4.64,"teeth"],[4.76,"teeth"],[5.04,"teeth"],[5.16,"teeth"],[5.36,"small"],[5.52,"small"],[5.72,"small"],[6.0,"teeth"],[6.36,"small"],[6.52,"teeth"],[6.64,"teeth"],[6.88,"teeth"],[7.1,"closed"],[7.96,"teeth"],[8.16,"small"],[8.52,"round"],[8.76,"small"],[8.96,"teeth"],[9.32,"small"],[9.56,"small"],[9.8,"small"],[10.0,"teeth"],[10.4,"teeth"],[10.8,"teeth"],[11.0,"small"],[11.32,"closed"],[12.12,"teeth"],[12.32,"teeth"],[12.44,"small"],[12.56,"small"],[12.72,"small"],[12.88,"small"],[13.0,"round"],[13.3,"closed"],[13.56,"small"],[13.8,"round"],[14.08,"small"],[14.28,"small"],[14.56,"small"],[14.75,"closed"],[15.4,"round"],[15.68,"small"],[15.8,"small"],[16.0,"round"],[16.2,"closed"],[16.64,"small"],[16.84,"smile"],[17.04,"small"],[17.44,"small"],[17.55,"smile"]];
+    var lipRaf = null, mouthFrame = null, mouthSince = 0;
     avatarSetSpeaking = function (on, audioEl) {
       avatarSpeaking = on;
       if (!on) {
-        mouthFrame = null;
-        showFrame(gazeZone === "centre" ? null : gazeZone);
+        mouthFrame = null; clearAll();
+        lastGaze.forEach(function (p) { setOp(p[0], p[1]); });
         if (lipRaf) { cancelAnimationFrame(lipRaf); lipRaf = null; }
         return;
       }
-      gazeZone = "centre";
-      showFrame(null);
-      try {
-        if (!audioCtx && audioEl && (window.AudioContext || window.webkitAudioContext)) {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          var source = audioCtx.createMediaElementSource(audioEl);
-          analyser = audioCtx.createAnalyser();
-          analyser.fftSize = 512;
-          source.connect(analyser); analyser.connect(audioCtx.destination);
-        }
-        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-      } catch (e) { analyser = null; }
-      var data = new Uint8Array(256);
+      clearAll(); avatar.style.transform = ""; curTX = curTY = 0;
       (function lipLoop() {
         if (!avatarSpeaking) return;
-        var amp = 0;
-        if (analyser) {
-          analyser.getByteTimeDomainData(data);
-          var sum = 0;
-          for (var i = 0; i < data.length; i++) { var v = (data[i] - 128) / 128; sum += v * v; }
-          amp = Math.sqrt(sum / data.length);
-        }
-        smoothAmp += (amp - smoothAmp) * 0.5;
         var t = audioEl ? audioEl.currentTime : 0;
-        var want = null; /* null = closed/centre */
-        if (smoothAmp > 0.02) {
-          want = "mouth-small";
-          if (inWindows(SMILE_WINDOWS, t)) want = "mouth-smile";
-          else if (inWindows(WIDE_WINDOWS, t) && smoothAmp > 0.035) want = "mouth-wide";
-          else if (smoothAmp > 0.12) want = "mouth-wide";
+        var shape = "closed";
+        for (var i = 0; i < VISEMES.length; i++) {
+          if (VISEMES[i][0] <= t) shape = VISEMES[i][1]; else break;
         }
+        var want = "mouth-" + shape;
         var now = performance.now();
-        if (want !== mouthFrame && now - mouthSince >= 110) {
-          mouthFrame = want;
-          mouthSince = now;
-          showFrame(want);
+        if (want !== mouthFrame && now - mouthSince >= 80) {
+          mouthFrame = want; mouthSince = now;
+          FRAME_NAMES.forEach(function (n) { if (n.indexOf("mouth-") === 0) setOp(n, n === want ? 1 : 0); });
         }
         lipRaf = requestAnimationFrame(lipLoop);
       })();
