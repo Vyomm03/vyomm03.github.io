@@ -378,7 +378,7 @@
   <section class="section" id="chess">
     <p class="eyebrow reveal">Off the Clock</p>
     <h2 class="section-title reveal">Chess — the Puzzle Ladder</h2>
-    <p class="section-lede reveal">Chess is my hobby — I play daily and explain my games on YouTube, Road to 1000 ELO, mistakes included. These ten puzzles are for you: rising from a gentle back-rank mate to a composed queen sacrifice, White to move in every one. How far up the ladder can you climb?</p>
+    <p class="section-lede reveal">Chess is my hobby — I play daily and explain my games on YouTube, Road to 1000 ELO, mistakes included. These ten puzzles are for you: rising from a gentle back-rank mate to a composed queen sacrifice, White to move in every one — and three of them are from my own Chess.com games, moves I found and moves I missed. How far up the ladder can you climb?</p>
 
     <div class="chess-layout">
       <div class="chess-board-wrap reveal">
@@ -395,6 +395,8 @@
           <div><span class="chess-stat-num" id="chessBest">0</span><span class="chess-stat-label">Best streak</span></div>
         </div>
         <p class="chess-title" id="puzzleTitle"></p>
+        <p class="puzzle-badge" id="puzzleBadge" hidden></p>
+        <p class="puzzle-story" id="puzzleStory" hidden></p>
         <div class="chess-dots" id="chessDots" aria-hidden="true"></div>
         <div class="chess-actions">
           <button class="btn btn-ghost btn-small" id="hintBtn">Hint</button>
@@ -406,7 +408,58 @@
           <button class="btn btn-ghost btn-small" id="shareBtn">Copy my result</button>
           <span id="shareFeedback" aria-live="polite"></span>
         </p>
-        <p class="chess-note">I play on Chess.com as <strong>vyommmehta</strong>. Puzzles from my own games — the moves I missed — will join the ladder soon.</p>
+        <p class="chess-note">I play on Chess.com as <strong>vyommmehta</strong>. Three puzzles on the ladder are from my own games — solve one and I'll tell you what I actually played.</p>
+      </div>
+    </div>
+
+    <div class="pv-head reveal">
+      <h3 class="pv-title">Play Vyomm</h3>
+      <p class="pv-lede">Puzzles are warm-up. Fancy a proper game against me — my moves, my level, my blunders included? I'm beatable. Most visitors win.</p>
+    </div>
+
+    <div class="chess-layout pv-layout">
+      <div class="chess-board-wrap reveal">
+        <div class="pv-player-row">
+          <span class="pv-name" id="pvNameTop">Vyomm</span>
+          <span class="pv-captured" id="pvCapturedTop" aria-hidden="true"></span>
+          <span class="pv-clock" id="pvClockTop">5:00</span>
+        </div>
+        <div class="pv-board-stage">
+          <div class="chess-board" id="pvBoard" role="grid" aria-label="Play Vyomm chess board"></div>
+          <div class="pv-overlay" id="pvOverlay">
+            <p class="pv-overlay-title" id="pvOverlayTitle">Do you fancy a game?</p>
+            <p class="pv-overlay-sub" id="pvOverlaySub">Play Vyomm — my moves, my level, my blunders included. Pick a clock:</p>
+            <div class="pv-pills">
+              <button class="pv-pill" data-tc="1" type="button">1 min</button>
+              <button class="pv-pill" data-tc="3" type="button">3 min</button>
+              <button class="pv-pill" data-tc="5" type="button">5+2</button>
+              <button class="pv-pill" data-tc="10" type="button">10+2</button>
+            </div>
+            <div class="pv-colour" role="group" aria-label="Choose your colour">
+              <button class="pv-colour-btn is-active" data-colour="w" type="button">♔ White</button>
+              <button class="pv-colour-btn" data-colour="random" type="button">Random</button>
+              <button class="pv-colour-btn" data-colour="b" type="button">♚ Black</button>
+            </div>
+          </div>
+          <div class="pv-promo" id="pvPromo" hidden></div>
+        </div>
+        <div class="pv-player-row">
+          <span class="pv-name" id="pvNameBottom">You</span>
+          <span class="pv-captured" id="pvCapturedBottom" aria-hidden="true"></span>
+          <span class="pv-clock" id="pvClockBottom">5:00</span>
+        </div>
+        <p class="pv-status" id="pvStatus" aria-live="polite"></p>
+      </div>
+
+      <div class="chess-panel reveal">
+        <p class="pv-panel-title">The game</p>
+        <div class="pv-moves" id="pvMoves"><span class="pv-moves-empty">Moves will appear here.</span></div>
+        <div class="chess-actions pv-actions">
+          <button class="btn btn-ghost btn-small" id="pvResign" hidden>Resign</button>
+          <button class="btn btn-solid btn-small" id="pvRematch" hidden>Rematch (swap colours)</button>
+          <button class="btn btn-ghost btn-small" id="pvNewGame" hidden>New game</button>
+        </div>
+        <p class="chess-note">This is my chess persona: an engine modelled on how humans at my level actually play — around 650, blunders and all — running entirely in your browser. It loads only when you pick a clock. <span class="pv-credit">Powered by <a href="https://www.maiachess.com/" target="_blank" rel="noopener">Maia</a> (CSSLab), AGPL-3.0 — see <a href="LICENSE-maia.txt">licence &amp; credits</a>.</span></p>
       </div>
     </div>
 
@@ -459,5 +512,6 @@
 </footer>
 
 <script src="script.js"></script>
+<script src="play-vyomm.js" defer></script>
 </body>
 </html>

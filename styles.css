@@ -361,6 +361,9 @@ strong { font-weight: 650; }
 .chess-stat-num { display: block; font-family: var(--serif); font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .chess-stat-label { font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); font-weight: 650; }
 .chess-title { font-family: var(--serif); font-size: 1.3rem; margin-top: 1.3rem; }
+.puzzle-badge { display: inline-block; margin-top: 0.5rem; padding: 0.18rem 0.65rem; border: 1px solid var(--teal); border-radius: 999px; color: var(--teal); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.puzzle-story { margin-top: 0.9rem; color: var(--ink-soft); background: var(--paper); border: 1px solid var(--hairline); border-radius: 14px; padding: 0.85rem 1rem; line-height: 1.55; }
+.puzzle-story a { color: var(--teal); font-weight: 650; }
 .chess-dots { display: flex; gap: 0.45rem; margin: 0.9rem 0 1.3rem; }
 .chess-dot { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #c9bb9c; background: transparent; transition: all 0.3s var(--ease); }
 .chess-dot.is-current { border-color: var(--teal); transform: scale(1.25); }
@@ -368,6 +371,89 @@ strong { font-weight: 650; }
 .chess-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .chess-share { margin-top: 1rem; display: flex; align-items: center; gap: 0.8rem; color: var(--teal); font-weight: 600; }
 .chess-note { margin-top: 1.6rem; color: var(--ink-soft); border-top: 1px dashed var(--hairline); padding-top: 1.2rem; }
+
+/* Play Vyomm */
+.pv-head { margin-top: 3.4rem; }
+.pv-title { font-family: var(--serif); font-size: clamp(1.7rem, 3.4vw, 2.3rem); font-weight: 560; }
+.pv-lede { margin-top: 0.6rem; color: var(--ink-soft); max-width: 62ch; line-height: 1.6; }
+.pv-layout { margin-top: 1.6rem; }
+.pv-board-stage { position: relative; }
+#pvBoard { transition: filter 0.5s var(--ease); }
+#pvBoard.is-blurred { filter: blur(7px) saturate(0.85); }
+#pvBoard .sq.is-check { background: #d98a7a; }
+.pv-overlay {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  padding: 1.4rem; border-radius: 14px;
+  background: rgba(250, 246, 238, 0.45);
+}
+.pv-overlay[hidden] { display: none; }
+.pv-overlay-title { font-family: var(--serif); font-size: clamp(1.6rem, 5vw, 2.2rem); font-weight: 580; color: var(--ink); }
+.pv-overlay-sub { margin-top: 0.5rem; color: var(--ink-soft); max-width: 38ch; line-height: 1.5; }
+.pv-pills { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 1.3rem; }
+.pv-pill {
+  font: inherit; font-weight: 700; font-size: 1.05rem; cursor: pointer;
+  padding: 0.65rem 1.25rem; border-radius: 999px;
+  border: 1.5px solid var(--teal); color: var(--teal);
+  background: rgba(255, 253, 248, 0.88);
+  transition: all 0.2s var(--ease);
+}
+.pv-pill:hover:not(:disabled), .pv-pill:focus-visible { background: var(--teal); color: #fffdf8; transform: translateY(-1px); }
+.pv-pill:disabled { opacity: 0.5; cursor: wait; }
+.pv-colour { display: flex; gap: 0.4rem; margin-top: 1rem; }
+.pv-colour-btn {
+  font: inherit; font-size: 0.88rem; font-weight: 620; cursor: pointer;
+  padding: 0.38rem 0.85rem; border-radius: 999px;
+  border: 1px solid var(--hairline); background: rgba(255, 253, 248, 0.8); color: var(--ink-soft);
+  transition: all 0.2s var(--ease);
+}
+.pv-colour-btn.is-active { border-color: var(--teal); color: var(--teal); background: rgba(15, 94, 92, 0.08); }
+.pv-player-row { display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0.15rem; min-height: 2.3rem; }
+.pv-name { font-weight: 700; }
+.pv-captured { flex: 1; font-size: 1.15rem; line-height: 1; letter-spacing: -0.12em; min-height: 1.15rem; }
+.pv-captured .piece-w { color: #fffdf8; text-shadow: 0 1px 2px rgba(0,0,0,0.75); }
+.pv-captured .piece-b { color: #211d18; }
+.pv-material { font-size: 0.85rem; font-weight: 700; color: var(--ink-soft); letter-spacing: 0; }
+.pv-clock {
+  font-family: var(--serif); font-size: 1.35rem; font-variant-numeric: tabular-nums;
+  padding: 0.12rem 0.7rem; border-radius: 10px;
+  background: var(--paper); border: 1px solid var(--hairline); color: var(--ink-soft);
+  min-width: 4.4rem; text-align: center;
+}
+.pv-clock.is-active { color: var(--ink); border-color: var(--teal); box-shadow: 0 0 0 2px rgba(15, 94, 92, 0.18); }
+.pv-clock.is-low { color: #9a3b2e; }
+.pv-status { min-height: 1.7em; margin-top: 0.7rem; color: var(--ink-soft); font-weight: 550; }
+.pv-status.is-good { color: var(--teal); }
+.pv-status.is-bad { color: #9a3b2e; }
+.pv-panel-title { font-family: var(--serif); font-size: 1.3rem; }
+.pv-moves {
+  margin-top: 0.9rem; background: var(--paper); border: 1px solid var(--hairline);
+  border-radius: 14px; padding: 0.9rem 1rem; line-height: 1.9;
+  max-height: 15rem; overflow-y: auto; font-variant-numeric: tabular-nums;
+}
+.pv-move-num { color: var(--ink-faint); font-weight: 650; }
+.pv-moves-empty { color: var(--ink-faint); }
+.pv-actions { margin-top: 1rem; }
+.pv-credit { font-size: 0.88rem; color: var(--ink-faint); }
+.pv-credit a { color: var(--teal); }
+.pv-promo {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: flex; align-items: center; gap: 0.5rem;
+  background: rgba(255, 253, 248, 0.96); border: 1px solid var(--hairline);
+  border-radius: 16px; padding: 0.8rem 1rem; box-shadow: var(--shadow); z-index: 3;
+  font-weight: 650; color: var(--ink-soft);
+}
+.pv-promo[hidden] { display: none; }
+.pv-promo-btn {
+  font-size: 2rem; line-height: 1; cursor: pointer; padding: 0.35rem 0.55rem;
+  border-radius: 12px; border: 1px solid var(--hairline); background: var(--paper);
+  color: var(--ink); transition: all 0.15s var(--ease);
+}
+.pv-promo-btn:hover { border-color: var(--teal); transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  #pvBoard, .pv-pill, .pv-colour-btn, .pv-promo-btn { transition: none; }
+  .pv-pill:hover:not(:disabled), .pv-promo-btn:hover { transform: none; }
+}
 
 .video-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; margin-top: 2.6rem; }
 .video-card { display: block; color: var(--ink); }

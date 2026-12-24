@@ -264,9 +264,12 @@
     { title: "Puzzle 1 · ~800 — The back rank", hint: "The king's own pawns are his prison. One rook move ends it.",
       placement: { g1: "K", e1: "R", f2: "P", g2: "P", h2: "P", g8: "k", f7: "p", g7: "p", h7: "p" },
       solutions: [["e1e8"]] },
-    { title: "Puzzle 2 · ~900 — Queen to the eighth", hint: "Same prison, different jailer. Your queen reaches the back rank in one move.",
-      placement: { g1: "K", f3: "Q", f2: "P", g2: "P", h2: "P", h8: "k", a7: "p", b7: "p", g7: "p", h7: "p" },
-      solutions: [["f3f8"]] },
+    { title: "Puzzle 2 · ~950 — Find the move I missed", hint: "I grabbed material here. Instead, one rook move ends the game immediately — the king is boxed in by his own pieces.",
+      placement: { d1: "R", c1: "K", h2: "P", b2: "P", a2: "P", g3: "P", e3: "P", c3: "P", f4: "b", g5: "R", h7: "p", f7: "p", e7: "r", c7: "p", b7: "p", a7: "p", e8: "k", d8: "r" },
+      solutions: [["g5g8"]],
+      personal: { badge: "From my games",
+        story: "From my game against ABOALHADI99 on 20 December 2026. I played Rxd1+ and won material — but Rg1 was checkmate on the spot. Lesson: when a king is boxed in by his own pieces, check the back rank before grabbing material. (Board flipped — you are playing my pieces.)",
+        link: "https://www.chess.com/game/live/190225131946" } },
     { title: "Puzzle 3 · ~1000 — The scholar's mate", hint: "f7 is defended only by the king. Who protects your queen if she takes it?",
       placement: { g1: "K", h5: "Q", c4: "B", e4: "P", f2: "P", g2: "P", h2: "P",
                    e8: "k", d8: "q", c5: "b", e5: "p", f7: "p", g7: "p", h7: "p" },
@@ -279,10 +282,12 @@
       placement: { g1: "K", e1: "R", e5: "N", f2: "P", g2: "P", h2: "P",
                    e8: "k", d8: "q", c8: "b", a7: "p", d7: "p", f7: "p", g7: "p", h7: "p" },
       solutions: [["e5c6", "e8f8", "c6d8"]] },
-    { title: "Puzzle 6 · ~1300 — The pinned knight", hint: "The knight on c6 cannot move — your bishop pins it to the king. Attack it with a pawn.",
-      placement: { g1: "K", b5: "B", d4: "P", e4: "P", f2: "P", g2: "P", h2: "P",
-                   e8: "k", d8: "q", c8: "b", c6: "n", a7: "p", b7: "p", d6: "p", e5: "p", f7: "p", g7: "p", h7: "p" },
-      solutions: [["d4d5", "a7a6", "d5c6", "b7c6", "b5a4"]] },
+    { title: "Puzzle 6 · ~1300 — I found this. Can you?", hint: "Sacrifice the rook to decoy the king onto g8 — then your bishop takes the long diagonal and the knight on c8 is trapped.",
+      placement: { g8: "r", c8: "n", h7: "p", f7: "k", f6: "p", d6: "b", b6: "p", c5: "p", c4: "P", a4: "p", g3: "R", f3: "p", a3: "P", h2: "P", f2: "P", g1: "K", f1: "B", b1: "R" },
+      solutions: [["g3g8", "f7g8", "f1h3"]],
+      personal: { badge: "From my games",
+        story: "From my game against alfares90 on 12 December 2026 — this one I found. Rxg8! decoys the king onto g8, and Bh3 then skewers along the diagonal: the knight on c8 cannot escape, and Rxb6 follows. Lesson: a decoy is only as good as the line it opens.",
+        link: "https://www.chess.com/game/live/189405717470" } },
     { title: "Puzzle 7 · ~1400 — The rook sacrifice", hint: "Mate in two. Offer the rook on e8 — or the queen. Either decoy works.",
       placement: { g1: "K", a4: "Q", e1: "R", f2: "P", g2: "P", h2: "P",
                    g8: "k", f8: "r", a7: "p", b7: "p", f7: "p", g7: "p", h7: "p" },
@@ -291,11 +296,12 @@
       placement: { g1: "K", b3: "Q", h6: "N", f2: "P", g2: "P", h2: "P",
                    h8: "k", f8: "r", a7: "p", g7: "p", h7: "p" },
       solutions: [["b3g8", "f8g8", "h6f7"]] },
-    { title: "Puzzle 9 · ~1600 — Three attackers", hint: "Mate in three. The d8 square is defended twice — so attack it three times.",
-      placement: { g1: "K", b6: "Q", d1: "R", d2: "R", f2: "P", g2: "P", h2: "P",
-                   g8: "k", a8: "r", e7: "b", f7: "p", g7: "p", h7: "p" },
-      solutions: [["b6d8", "a8d8", "d2d8", "e7d8", "d1d8"],
-                  ["d2d8", "a8d8", "b6d8", "e7d8", "d1d8"]] },
+    { title: "Puzzle 9 · ~1550 — Find the move I missed", hint: "One queen capture wins a rook: take the pawn, and if the rook recaptures on d5, your queen takes it. I played something far worse.",
+      placement: { g1: "K", f1: "R", h2: "P", f2: "P", c2: "P", g3: "P", a3: "P", g4: "p", e4: "p", h5: "p", f5: "r", d5: "R", c5: "p", b5: "p", h6: "r", d6: "Q", a6: "p", g7: "k", f7: "p", d7: "P", d8: "q" },
+      solutions: [["d6c5", "f5d5", "c5d5"]],
+      personal: { badge: "From my games",
+        story: "From my game against StayStoicAndHappy on 20 December 2026. I played Qe2 and went from winning to losing in one move. Qxc4! was there: the capture also attacks the rook, and after Rxd4, Qxd4 wins it. Lesson: a capture that creates a second threat is the hardest move to answer. (Board flipped — you are playing my pieces.)",
+        link: "https://www.chess.com/game/live/190207287870" } },
     { title: "Puzzle 10 · ~1750 — Boden's mate", hint: "Mate in two. A queen sacrifice on c6 opens the diagonal your bishop has been dreaming about.",
       placement: { g1: "K", d5: "Q", c4: "B", f4: "B", d1: "R", e4: "P", f2: "P", g2: "P", h2: "P",
                    c8: "k", d8: "r", a7: "p", b7: "p", c6: "p", e7: "p" },
@@ -315,6 +321,8 @@
     var shareWrap = document.getElementById("chessShare");
     var shareBtn = document.getElementById("shareBtn");
     var shareFeedback = document.getElementById("shareFeedback");
+    var storyEl = document.getElementById("puzzleStory");
+    var badgeEl = document.getElementById("puzzleBadge");
 
     var FILES = "abcdefgh";
     var state = {
@@ -488,6 +496,11 @@
       streakEl.textContent = state.streak;
       bestEl.textContent = state.best;
       titleEl.textContent = PUZZLES[state.idx].title + " — White to move";
+      if (badgeEl) {
+        var personal = PUZZLES[state.idx].personal;
+        badgeEl.hidden = !personal;
+        badgeEl.textContent = personal ? personal.badge : "";
+      }
       for (var i = 0; i < dots.length; i++) {
         dots[i].classList.toggle("is-solved", !!state.solved[i]);
         dots[i].classList.toggle("is-current", i === state.idx);
@@ -505,6 +518,7 @@
       state.busy = false;
       nextBtn.hidden = true;
       shareWrap.hidden = true;
+      if (storyEl) { storyEl.hidden = true; storyEl.innerHTML = ""; }
       boardEl.classList.remove("is-solved", "is-wrong", "shake");
       var conf = document.getElementById("chessConfetti");
       if (conf) conf.innerHTML = "";
@@ -554,6 +568,16 @@
         } else {
           state.streak = 0;
         }
+      }
+      var personal = PUZZLES[state.idx].personal;
+      if (personal && storyEl) {
+        storyEl.innerHTML = "";
+        storyEl.appendChild(document.createTextNode(personal.story + " "));
+        var a = document.createElement("a");
+        a.href = personal.link; a.target = "_blank"; a.rel = "noopener";
+        a.textContent = "See the game on Chess.com \u2192";
+        storyEl.appendChild(a);
+        storyEl.hidden = false;
       }
       var solvedCount = Object.keys(state.solved).length;
       if (state.idx === PUZZLES.length - 1) {
@@ -659,6 +683,16 @@
     });
 
     shareBtn.addEventListener("click", function () {
+      var personal = PUZZLES[state.idx].personal;
+      if (personal && storyEl) {
+        storyEl.innerHTML = "";
+        storyEl.appendChild(document.createTextNode(personal.story + " "));
+        var a = document.createElement("a");
+        a.href = personal.link; a.target = "_blank"; a.rel = "noopener";
+        a.textContent = "See the game on Chess.com \u2192";
+        storyEl.appendChild(a);
+        storyEl.hidden = false;
+      }
       var solvedCount = Object.keys(state.solved).length;
       var text = "I climbed Vyomm Mehta's Chess Puzzle Ladder: " + solvedCount + "/" +
         PUZZLES.length + " puzzles solved, " + state.score + " points, best streak " +
