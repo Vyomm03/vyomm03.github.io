@@ -100,15 +100,22 @@
   });
 
   /* ---------- Avatar v3: gaze frames, blink, lip-sync ----------
-     Stacked generated frames crossfade with the cursor; blink every
-     ~5s; mouth frames driven by intro audio amplitude + a word-timing
-     viseme timeline. Static under prefers-reduced-motion. */
+     REVERT SWITCH: set AVATAR_V3 = false to restore the previous
+     still-avatar behaviour instantly (no frames, no blink, no lip-sync;
+     intro audio still plays). Flip + redeploy script.js only.
+
+     Fix round (24 Dec): discrete gaze zones with a large centre
+     deadzone and hysteresis. Exactly one frame is fully opaque at
+     rest — no partial-opacity double-exposure (that read as blur),
+     no container transform (that read as shake), no idle look-around.
+     Zone changes crossfade in ~110ms. Touch: static centre + blink. */
+  var AVATAR_V3 = true;
   var hero = document.getElementById("hero");
   var avatar = document.getElementById("heroAvatar");
   var avatarFrames = {};
   var avatarSpeaking = false;
   var avatarSetSpeaking = function () {};
-  if (hero && avatar && !reducedMotion) {
+  if (AVATAR_V3 && hero && avatar && !reducedMotion) {
     var FRAME_NAMES = ["left", "right", "up", "down", "blink",
                        "mouth-small", "mouth-wide", "mouth-smile"];
     FRAME_NAMES.forEach(function (name) {
@@ -120,72 +127,79 @@
       avatar.appendChild(img);
       avatarFrames[name] = img;
     });
-    var targetX = 0, targetY = 0, curX = 0, curY = 0;
-    var idleTimer = null, rafId = null, lastPointer = 0;
-    function setFrame(name, opacity) {
-      var f = avatarFrames[name];
-      if (f) f.style.opacity = opacity.toFixed(3);
-    }
-    function animateGaze() {
-      curX += (targetX - curX) * 0.07;
-      curY += (targetY - curY) * 0.07;
-      avatar.style.transform =
-        "translate(" + (curX * 6).toFixed(2) + "px," + (curY * 4).toFixed(2) + "px)" +
-        " rotate(" + (curX * 0.6).toFixed(3) + "deg) scale(1.015)";
-      if (!avatarSpeaking) {
-        setFrame("left", Math.max(0, -curX) * 0.96);
-        setFrame("right", Math.max(0, curX) * 0.96);
-        setFrame("up", Math.max(0, -curY) * 0.9);
-        setFrame("down", Math.max(0, curY) * 0.9);
-      }
-      if (Math.abs(targetX - curX) > 0.002 || Math.abs(targetY - curY) > 0.002 || avatarSpeaking) {
-        rafId = requestAnimationFrame(animateGaze);
-      } else { rafId = null; }
-    }
-    function kickGaze() { if (!rafId) rafId = requestAnimationFrame(animateGaze); }
-    function pointGaze(clientX, clientY) {
-      var r = hero.getBoundingClientRect();
-      targetX = Math.max(-1, Math.min(1, ((clientX - r.left) / r.width) * 2 - 1));
-      targetY = Math.max(-1, Math.min(1, ((clientY - r.top) / r.height) * 2 - 1));
-      lastPointer = Date.now();
-      kickGaze();
-      clearTimeout(idleTimer);
-      idleTimer = setTimeout(idleLook, 3400);
-    }
-    /* Gentle idle look-around (also the touch-device behaviour) */
-    var idleStep = 0;
-    var IDLE_LOOKS = [[0, 0], [-0.55, 0.1], [0, 0], [0.55, -0.05], [0, 0.35], [0, 0]];
-    function idleLook() {
-      if (avatarSpeaking || document.hidden) { idleTimer = setTimeout(idleLook, 3000); return; }
-      var look = IDLE_LOOKS[idleStep % IDLE_LOOKS.length]; idleStep++;
-      targetX = look[0]; targetY = look[1]; kickGaze();
-      idleTimer = setTimeout(idleLook, 2600 + Math.random() * 1800);
-    }
-    idleTimer = setTimeout(idleLook, 3800);
-    hero.addEventListener("pointermove", function (e) { pointGaze(e.clientX, e.clientY); });
-    hero.addEventListener("pointerleave", function () {
-      targetX = 0; targetY = 0; kickGaze();
-      clearTimeout(idleTimer); idleTimer = setTimeout(idleLook, 3400);
-    });
-    hero.addEventListener("touchmove", function (e) {
-      if (e.touches.length) pointGaze(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: true });
 
-    /* Blink: both eyes, ~150ms, every 4.5–5.5s */
+    /* Show exactly one overlay frame (or none = centre base image).
+       Opacity is only ever 0 or 1; the 110ms CSS transition on
+       .avatar-frame provides the brief crossfade during a swap. */
+    var currentFrame = null;
+    function showFrame(name) {
+      if (name === currentFrame) return;
+      FRAME_NAMES.forEach(function (n) {
+        avatarFrames[n].style.opacity = n === name ? "1" : "0";
+      });
+      currentFrame = name;
+    }
+
+    /* Gaze zones. x/y in [-1,1] relative to hero centre.
+       Enter a side zone only past the outer threshold; leave it only
+       inside the inner threshold (hysteresis), so hovering near a
+       boundary never flickers. Centre deadzone is deliberately large:
+       most of the hero keeps the calm centre frame. */
+    var GAZE_ENTER_X = 0.55, GAZE_EXIT_X = 0.38;
+    var GAZE_ENTER_Y = 0.62, GAZE_EXIT_Y = 0.45;
+    var gazeZone = "centre";
+    function zoneFor(x, y, current) {
+      var ax = Math.abs(x), ay = Math.abs(y);
+      if (current === "left" && x < -GAZE_EXIT_X && ax >= ay) return "left";
+      if (current === "right" && x > GAZE_EXIT_X && ax >= ay) return "right";
+      if (current === "up" && y < -GAZE_EXIT_Y && ay > ax) return "up";
+      if (current === "down" && y > GAZE_EXIT_Y && ay > ax) return "down";
+      if (ax > GAZE_ENTER_X && ax >= ay) return x < 0 ? "left" : "right";
+      if (ay > GAZE_ENTER_Y && ay > ax) return y < 0 ? "up" : "down";
+      return "centre";
+    }
+    function onPointerMove(e) {
+      if (avatarSpeaking || e.pointerType === "touch") return;
+      var r = hero.getBoundingClientRect();
+      var x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      var y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      var zone = zoneFor(x, y, gazeZone);
+      if (zone !== gazeZone) {
+        gazeZone = zone;
+        if (!blinking) showFrame(zone === "centre" ? null : zone);
+      }
+    }
+    hero.addEventListener("pointermove", onPointerMove, { passive: true });
+    hero.addEventListener("pointerleave", function () {
+      gazeZone = "centre";
+      if (!avatarSpeaking && !blinking) showFrame(null);
+    });
+
+    /* Blink: both eyes, ~160ms, every 4.5–5.5s. Clean swap over
+       whatever gaze frame is showing, then back to it. */
+    var blinking = false;
     (function scheduleBlink() {
       setTimeout(function () {
         if (!document.hidden && !avatarSpeaking) {
-          setFrame("blink", 1);
-          setTimeout(function () { setFrame("blink", 0); }, 150);
+          blinking = true;
+          showFrame("blink");
+          setTimeout(function () {
+            blinking = false;
+            if (!avatarSpeaking) {
+              showFrame(gazeZone === "centre" ? null : gazeZone);
+            }
+          }, 160);
         }
         scheduleBlink();
       }, 4500 + Math.random() * 1000);
     })();
 
-    /* Lip-sync: amplitude envelope + viseme windows from word timings
-       of Vyomm's recorded intro (seconds). */
-    var SMILE_WINDOWS = [[0, 1.2], [9.7, 10.8], [15.1, 16.2]];
-    var WIDE_WINDOWS = [[8.1, 8.9], [12.8, 13.6], [14.3, 15.0]];
+    /* Lip-sync: discrete mouth-frame swaps (never partial opacity),
+       driven by intro audio amplitude + viseme windows from the
+       recording's word timings (seconds, cleaned intro.mp3).
+       Minimum hold 110ms per shape so it never flickers. */
+    var SMILE_WINDOWS = [[0, 0.9], [9.05, 10.15], [14.45, 15.55]];
+    var WIDE_WINDOWS = [[7.45, 8.25], [12.15, 12.95], [13.65, 14.35]];
     function inWindows(windows, t) {
       for (var i = 0; i < windows.length; i++) {
         if (t >= windows[i][0] && t <= windows[i][1]) return true;
@@ -193,16 +207,17 @@
       return false;
     }
     var audioCtx = null, analyser = null, lipRaf = null, smoothAmp = 0;
+    var mouthFrame = null, mouthSince = 0;
     avatarSetSpeaking = function (on, audioEl) {
       avatarSpeaking = on;
       if (!on) {
-        setFrame("mouth-small", 0); setFrame("mouth-wide", 0); setFrame("mouth-smile", 0);
+        mouthFrame = null;
+        showFrame(gazeZone === "centre" ? null : gazeZone);
         if (lipRaf) { cancelAnimationFrame(lipRaf); lipRaf = null; }
-        targetX = 0; targetY = 0; kickGaze();
         return;
       }
-      ["left", "right", "up", "down", "blink"].forEach(function (n) { setFrame(n, 0); });
-      targetX = 0; targetY = 0; kickGaze();
+      gazeZone = "centre";
+      showFrame(null);
       try {
         if (!audioCtx && audioEl && (window.AudioContext || window.webkitAudioContext)) {
           audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -223,15 +238,21 @@
           for (var i = 0; i < data.length; i++) { var v = (data[i] - 128) / 128; sum += v * v; }
           amp = Math.sqrt(sum / data.length);
         }
-        smoothAmp += (amp - smoothAmp) * 0.45;
+        smoothAmp += (amp - smoothAmp) * 0.5;
         var t = audioEl ? audioEl.currentTime : 0;
-        var mouth = "mouth-small";
-        if (inWindows(SMILE_WINDOWS, t) && smoothAmp > 0.015) mouth = "mouth-smile";
-        else if (inWindows(WIDE_WINDOWS, t) && smoothAmp > 0.03) mouth = "mouth-wide";
-        else if (smoothAmp > 0.11) mouth = "mouth-wide";
-        ["mouth-small", "mouth-wide", "mouth-smile"].forEach(function (n) {
-          setFrame(n, n === mouth && smoothAmp > 0.018 ? 0.97 : 0);
-        });
+        var want = null; /* null = closed/centre */
+        if (smoothAmp > 0.02) {
+          want = "mouth-small";
+          if (inWindows(SMILE_WINDOWS, t)) want = "mouth-smile";
+          else if (inWindows(WIDE_WINDOWS, t) && smoothAmp > 0.035) want = "mouth-wide";
+          else if (smoothAmp > 0.12) want = "mouth-wide";
+        }
+        var now = performance.now();
+        if (want !== mouthFrame && now - mouthSince >= 110) {
+          mouthFrame = want;
+          mouthSince = now;
+          showFrame(want);
+        }
         lipRaf = requestAnimationFrame(lipLoop);
       })();
     };

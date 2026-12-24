@@ -117,10 +117,13 @@ strong { font-weight: 650; }
 .hero-avatar {
   position: relative;
   height: 100%; aspect-ratio: 1408 / 1760; max-width: 100%;
-  will-change: transform; background: transparent;
+  background: transparent; /* no transform: avatar must never shake */
 }
 .hero-avatar img.avatar-frame {
   position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  /* Brief crossfade ONLY during a discrete frame swap; at rest exactly
+     one frame is opaque, so the avatar stays crisp (no blur). */
+  transition: opacity 0.11s linear;
 }
 .hero-avatar img {
   width: 100%; height: 100%; object-fit: cover; object-position: center 18%;
