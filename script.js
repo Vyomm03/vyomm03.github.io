@@ -99,21 +99,46 @@
     });
   });
 
-  /* ---------- Avatar gaze simulation ----------
-     Subtle translate/tilt toward the cursor (smooth lerp), easing back
-     to centre when idle. Touch-drag works on mobile. Still under
-     prefers-reduced-motion. True gaze frames replace this later. */
+  /* ---------- Avatar v3: gaze frames, blink, lip-sync ----------
+     Stacked generated frames crossfade with the cursor; blink every
+     ~5s; mouth frames driven by intro audio amplitude + a word-timing
+     viseme timeline. Static under prefers-reduced-motion. */
   var hero = document.getElementById("hero");
   var avatar = document.getElementById("heroAvatar");
+  var avatarFrames = {};
+  var avatarSpeaking = false;
+  var avatarSetSpeaking = function () {};
   if (hero && avatar && !reducedMotion) {
-    var targetX = 0, targetY = 0, curX = 0, curY = 0, idleTimer = null, rafId = null;
+    var FRAME_NAMES = ["left", "right", "up", "down", "blink",
+                       "mouth-small", "mouth-wide", "mouth-smile"];
+    FRAME_NAMES.forEach(function (name) {
+      var img = new Image();
+      img.className = "avatar-frame";
+      img.alt = "";
+      img.decoding = "async";
+      img.src = "assets/avatar-" + name + ".jpg";
+      avatar.appendChild(img);
+      avatarFrames[name] = img;
+    });
+    var targetX = 0, targetY = 0, curX = 0, curY = 0;
+    var idleTimer = null, rafId = null, lastPointer = 0;
+    function setFrame(name, opacity) {
+      var f = avatarFrames[name];
+      if (f) f.style.opacity = opacity.toFixed(3);
+    }
     function animateGaze() {
-      curX += (targetX - curX) * 0.06;
-      curY += (targetY - curY) * 0.06;
+      curX += (targetX - curX) * 0.07;
+      curY += (targetY - curY) * 0.07;
       avatar.style.transform =
-        "translate(" + (curX * 10).toFixed(2) + "px," + (curY * 7).toFixed(2) + "px)" +
-        " rotate(" + (curX * 1.1).toFixed(3) + "deg) scale(1.015)";
-      if (Math.abs(targetX - curX) > 0.001 || Math.abs(targetY - curY) > 0.001) {
+        "translate(" + (curX * 6).toFixed(2) + "px," + (curY * 4).toFixed(2) + "px)" +
+        " rotate(" + (curX * 0.6).toFixed(3) + "deg) scale(1.015)";
+      if (!avatarSpeaking) {
+        setFrame("left", Math.max(0, -curX) * 0.96);
+        setFrame("right", Math.max(0, curX) * 0.96);
+        setFrame("up", Math.max(0, -curY) * 0.9);
+        setFrame("down", Math.max(0, curY) * 0.9);
+      }
+      if (Math.abs(targetX - curX) > 0.002 || Math.abs(targetY - curY) > 0.002 || avatarSpeaking) {
         rafId = requestAnimationFrame(animateGaze);
       } else { rafId = null; }
     }
@@ -122,15 +147,94 @@
       var r = hero.getBoundingClientRect();
       targetX = Math.max(-1, Math.min(1, ((clientX - r.left) / r.width) * 2 - 1));
       targetY = Math.max(-1, Math.min(1, ((clientY - r.top) / r.height) * 2 - 1));
+      lastPointer = Date.now();
       kickGaze();
       clearTimeout(idleTimer);
-      idleTimer = setTimeout(function () { targetX = 0; targetY = 0; kickGaze(); }, 2600);
+      idleTimer = setTimeout(idleLook, 3400);
     }
+    /* Gentle idle look-around (also the touch-device behaviour) */
+    var idleStep = 0;
+    var IDLE_LOOKS = [[0, 0], [-0.55, 0.1], [0, 0], [0.55, -0.05], [0, 0.35], [0, 0]];
+    function idleLook() {
+      if (avatarSpeaking || document.hidden) { idleTimer = setTimeout(idleLook, 3000); return; }
+      var look = IDLE_LOOKS[idleStep % IDLE_LOOKS.length]; idleStep++;
+      targetX = look[0]; targetY = look[1]; kickGaze();
+      idleTimer = setTimeout(idleLook, 2600 + Math.random() * 1800);
+    }
+    idleTimer = setTimeout(idleLook, 3800);
     hero.addEventListener("pointermove", function (e) { pointGaze(e.clientX, e.clientY); });
-    hero.addEventListener("pointerleave", function () { targetX = 0; targetY = 0; kickGaze(); });
+    hero.addEventListener("pointerleave", function () {
+      targetX = 0; targetY = 0; kickGaze();
+      clearTimeout(idleTimer); idleTimer = setTimeout(idleLook, 3400);
+    });
     hero.addEventListener("touchmove", function (e) {
       if (e.touches.length) pointGaze(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
+
+    /* Blink: both eyes, ~150ms, every 4.5–5.5s */
+    (function scheduleBlink() {
+      setTimeout(function () {
+        if (!document.hidden && !avatarSpeaking) {
+          setFrame("blink", 1);
+          setTimeout(function () { setFrame("blink", 0); }, 150);
+        }
+        scheduleBlink();
+      }, 4500 + Math.random() * 1000);
+    })();
+
+    /* Lip-sync: amplitude envelope + viseme windows from word timings
+       of Vyomm's recorded intro (seconds). */
+    var SMILE_WINDOWS = [[0, 1.2], [9.7, 10.8], [15.1, 16.2]];
+    var WIDE_WINDOWS = [[8.1, 8.9], [12.8, 13.6], [14.3, 15.0]];
+    function inWindows(windows, t) {
+      for (var i = 0; i < windows.length; i++) {
+        if (t >= windows[i][0] && t <= windows[i][1]) return true;
+      }
+      return false;
+    }
+    var audioCtx = null, analyser = null, lipRaf = null, smoothAmp = 0;
+    avatarSetSpeaking = function (on, audioEl) {
+      avatarSpeaking = on;
+      if (!on) {
+        setFrame("mouth-small", 0); setFrame("mouth-wide", 0); setFrame("mouth-smile", 0);
+        if (lipRaf) { cancelAnimationFrame(lipRaf); lipRaf = null; }
+        targetX = 0; targetY = 0; kickGaze();
+        return;
+      }
+      ["left", "right", "up", "down", "blink"].forEach(function (n) { setFrame(n, 0); });
+      targetX = 0; targetY = 0; kickGaze();
+      try {
+        if (!audioCtx && audioEl && (window.AudioContext || window.webkitAudioContext)) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          var source = audioCtx.createMediaElementSource(audioEl);
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 512;
+          source.connect(analyser); analyser.connect(audioCtx.destination);
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      } catch (e) { analyser = null; }
+      var data = new Uint8Array(256);
+      (function lipLoop() {
+        if (!avatarSpeaking) return;
+        var amp = 0;
+        if (analyser) {
+          analyser.getByteTimeDomainData(data);
+          var sum = 0;
+          for (var i = 0; i < data.length; i++) { var v = (data[i] - 128) / 128; sum += v * v; }
+          amp = Math.sqrt(sum / data.length);
+        }
+        smoothAmp += (amp - smoothAmp) * 0.45;
+        var t = audioEl ? audioEl.currentTime : 0;
+        var mouth = "mouth-small";
+        if (inWindows(SMILE_WINDOWS, t) && smoothAmp > 0.015) mouth = "mouth-smile";
+        else if (inWindows(WIDE_WINDOWS, t) && smoothAmp > 0.03) mouth = "mouth-wide";
+        else if (smoothAmp > 0.11) mouth = "mouth-wide";
+        ["mouth-small", "mouth-wide", "mouth-smile"].forEach(function (n) {
+          setFrame(n, n === mouth && smoothAmp > 0.018 ? 0.97 : 0);
+        });
+        lipRaf = requestAnimationFrame(lipLoop);
+      })();
+    };
   }
 
   /* ---------- Tap-to-hear intro ----------
@@ -210,13 +314,14 @@
           progressBar.style.width = (audio.currentTime / audio.duration) * 100 + "%";
         }
       });
-      audio.addEventListener("ended", function () { setPlayingUI(false); });
+      audio.addEventListener("ended", function () { setPlayingUI(false); avatarSetSpeaking(false); });
       audio.addEventListener("error", function () {
         if (!audioFailed) { audioFailed = true; if (playing && !usingTTS) speakScript(); }
       });
     }
     usingTTS = false;
     var promise = audio.play();
+    avatarSetSpeaking(true, audio);
     setPlayingUI(true);
     if (promise && promise.catch) {
       promise.catch(function () { audioFailed = true; if (!usingTTS) speakScript(); });
@@ -228,6 +333,7 @@
       stopTTSProgress();
     } else if (audio) {
       audio.pause();
+      avatarSetSpeaking(false);
     }
     setPlayingUI(false);
     /* keep progress where it paused */
