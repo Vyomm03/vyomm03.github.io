@@ -333,7 +333,108 @@
 
     function squareName(file, rank) { return FILES[file] + (rank + 1); }
 
+
+    /* move-gen:start — legal move generation for the selected piece,
+       including blocking, captures, and king-safety filtering. */
+    function coords(sq) { return { f: FILES.indexOf(sq[0]), r: parseInt(sq[1], 10) - 1 }; }
+    function onBoard(f, r) { return f >= 0 && f < 8 && r >= 0 && r < 8; }
+    function isWhitePiece(pc) { return pc && pc === pc.toUpperCase(); }
+
+    function isAttacked(board, sq, byWhite) {
+      var c = coords(sq), f, r, pc, i, df, dr;
+      /* Pawns */
+      var pawnRank = byWhite ? c.r - 1 : c.r + 1;
+      [-1, 1].forEach(function (d) {
+        if (onBoard(c.f + d, pawnRank)) {
+          pc = board[squareName(c.f + d, pawnRank)];
+          if (pc === (byWhite ? "P" : "p")) c.hit = true;
+        }
+      });
+      if (c.hit) return true;
+      /* Knights and king */
+      var jumps = [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+      for (i = 0; i < jumps.length; i++) {
+        f = c.f + jumps[i][0]; r = c.r + jumps[i][1];
+        if (onBoard(f, r) && board[squareName(f, r)] === (byWhite ? "N" : "n")) return true;
+      }
+      for (df = -1; df <= 1; df++) for (dr = -1; dr <= 1; dr++) {
+        if (!df && !dr) continue;
+        f = c.f + df; r = c.r + dr;
+        if (onBoard(f, r) && board[squareName(f, r)] === (byWhite ? "K" : "k")) return true;
+      }
+      /* Sliders: rook/queen on lines, bishop/queen on diagonals */
+      var lines = [[1,0],[-1,0],[0,1],[0,-1]], diags = [[1,1],[1,-1],[-1,1],[-1,-1]];
+      function scan(dirs, types) {
+        for (var d = 0; d < dirs.length; d++) {
+          f = c.f; r = c.r;
+          while (true) {
+            f += dirs[d][0]; r += dirs[d][1];
+            if (!onBoard(f, r)) break;
+            pc = board[squareName(f, r)];
+            if (pc) {
+              if (isWhitePiece(pc) === byWhite && types.indexOf(pc.toUpperCase()) !== -1) return true;
+              break;
+            }
+          }
+        }
+        return false;
+      }
+      return scan(lines, "RQ") || scan(diags, "BQ");
+    }
+
+    function legalMovesFrom(board, sq) {
+      var piece = board[sq];
+      if (!piece) return [];
+      var white = isWhitePiece(piece), type = piece.toUpperCase(), c = coords(sq);
+      var moves = [];
+      function tryAdd(f, r) {
+        if (!onBoard(f, r)) return false;
+        var dest = squareName(f, r), occ = board[dest];
+        if (occ && isWhitePiece(occ) === white) return false;
+        moves.push(dest);
+        return !occ; /* sliders continue only through empty squares */
+      }
+      var i, df, dr;
+      if (type === "P") {
+        var dir = white ? 1 : -1, startRank = white ? 1 : 6;
+        if (onBoard(c.f, c.r + dir) && !board[squareName(c.f, c.r + dir)]) {
+          moves.push(squareName(c.f, c.r + dir));
+          if (c.r === startRank && !board[squareName(c.f, c.r + 2 * dir)]) {
+            moves.push(squareName(c.f, c.r + 2 * dir));
+          }
+        }
+        [-1, 1].forEach(function (d) {
+          if (!onBoard(c.f + d, c.r + dir)) return;
+          var dest = squareName(c.f + d, c.r + dir), occ = board[dest];
+          if (occ && isWhitePiece(occ) !== white) moves.push(dest);
+        });
+      } else if (type === "N" || type === "K") {
+        var offs = type === "N"
+          ? [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]
+          : [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+        for (i = 0; i < offs.length; i++) tryAdd(c.f + offs[i][0], c.r + offs[i][1]);
+      } else {
+        var dirs = [];
+        if (type === "R" || type === "Q") dirs = dirs.concat([[1,0],[-1,0],[0,1],[0,-1]]);
+        if (type === "B" || type === "Q") dirs = dirs.concat([[1,1],[1,-1],[-1,1],[-1,-1]]);
+        dirs.forEach(function (d) {
+          var f = c.f, r = c.r;
+          while (true) { f += d[0]; r += d[1]; if (!tryAdd(f, r)) break; }
+        });
+      }
+      /* Filter out moves that leave the mover's king in check */
+      return moves.filter(function (dest) {
+        var next = Object.assign({}, board);
+        next[dest] = next[sq]; delete next[sq];
+        var kingSq = null;
+        for (var s in next) if (next[s] === (white ? "K" : "k")) kingSq = s;
+        return !kingSq || !isAttacked(next, kingSq, !white);
+      });
+    }
+    /* move-gen:end */
+
     function render(lastMove, hintSquare) {
+      var targets = state.selected ? legalMovesFrom(state.placement, state.selected) : [];
       boardEl.innerHTML = "";
       for (var rank = 7; rank >= 0; rank--) {
         for (var file = 0; file < 8; file++) {
@@ -344,6 +445,9 @@
           btn.setAttribute("role", "gridcell");
           btn.dataset.square = sq;
           if (state.selected === sq) btn.classList.add("is-selected");
+          if (targets.indexOf(sq) !== -1) {
+            btn.classList.add(state.placement[sq] ? "is-target-capture" : "is-target");
+          }
           if (lastMove && (lastMove.slice(0, 2) === sq || lastMove.slice(2, 4) === sq)) btn.classList.add("is-last");
           if (hintSquare === sq) btn.classList.add("is-hint");
           var piece = state.placement[sq];
@@ -401,6 +505,9 @@
       state.busy = false;
       nextBtn.hidden = true;
       shareWrap.hidden = true;
+      boardEl.classList.remove("is-solved", "is-wrong", "shake");
+      var conf = document.getElementById("chessConfetti");
+      if (conf) conf.innerHTML = "";
       setMessage("White to move. Find the best move.");
       render(null, null);
       updatePanel();
@@ -412,7 +519,27 @@
       delete state.placement[from];
     }
 
+    var confettiEl = document.getElementById("chessConfetti");
+    function celebrate() {
+      boardEl.classList.remove("is-solved");
+      void boardEl.offsetWidth;
+      boardEl.classList.add("is-solved");
+      if (reducedMotion || !confettiEl) return;
+      confettiEl.innerHTML = "";
+      var colours = ["#0f5e5c", "#c4a25c", "#7fb5ad", "#f0e6d2", "#9fd3cd"];
+      for (var i = 0; i < 30; i++) {
+        var bit = document.createElement("span");
+        bit.style.left = (Math.random() * 96) + "%";
+        bit.style.background = colours[i % colours.length];
+        bit.style.animationDelay = (Math.random() * 0.35) + "s";
+        bit.style.transform = "rotate(" + Math.round(Math.random() * 180) + "deg)";
+        confettiEl.appendChild(bit);
+      }
+      setTimeout(function () { confettiEl.innerHTML = ""; }, 2200);
+    }
+
     function solvePuzzle() {
+      celebrate();
       state.finished = true;
       var firstSolve = !state.solved[state.idx];
       state.solved[state.idx] = true;
@@ -430,11 +557,11 @@
       }
       var solvedCount = Object.keys(state.solved).length;
       if (state.idx === PUZZLES.length - 1) {
-        setMessage("Ladder complete — you solved " + solvedCount + " of " + PUZZLES.length +
+        setMessage("Solved \u2713 Ladder complete — you solved " + solvedCount + " of " + PUZZLES.length +
           " for " + state.score + " points. Vyomm would be impressed.", "good");
         shareWrap.hidden = false;
       } else {
-        setMessage("Solved. " + (state.flawed ? "Onwards — a clean solve earns more." : "Clean solve, full points."), "good");
+        setMessage("Solved \u2713 " + (state.flawed ? "Onwards — a clean solve earns more." : "Clean solve, full points."), "good");
         nextBtn.hidden = false;
       }
       updatePanel();
@@ -467,10 +594,10 @@
       if (!matching.length) {
         state.flawed = true;
         state.score = Math.max(0, state.score - 10);
-        setMessage("Not the move. Look again — what is the position asking for?", "bad");
-        boardEl.classList.remove("shake");
+        setMessage("Not that one — try again.", "bad");
+        boardEl.classList.remove("shake", "is-wrong");
         void boardEl.offsetWidth;
-        boardEl.classList.add("shake");
+        boardEl.classList.add("shake", "is-wrong");
         render(null, null);
         updatePanel();
         return;
