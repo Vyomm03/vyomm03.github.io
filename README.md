@@ -28,6 +28,7 @@ website/
     ├── avatar.jpg              Approved desk avatar (hero)
     ├── display-picture.jpg     Approved DP (nav, contact, OG image)
     ├── Vyomm-Mehta-CV.pdf      Downloadable CV
+    ├── pieces/                 cburnett chess pieces (12 SVGs, see Credits)
     └── intro.mp3               ← DROP YOUR RECORDING HERE (see below)
 ```
 
@@ -85,11 +86,12 @@ Nothing is published yet — review first, then:
 - **Automation screenshots** — project cards use designed abstract tiles
   (initials + pattern) where screenshots will go. Drop real screenshots
   into `assets/` and replace each `.project-tile` div with an `<img>`.
-- **Chess "move I missed" slots** — all 10 ladder puzzles are playable
-  now. Plan: run offline Stockfish analysis over vyommmehta's Chess.com
-  games (public API PGN archives), pick 2–3 positions where the engine's
-  best move differed from the played move, and swap them into the
-  `PUZZLES` array in `script.js` (same format: placement + UCI lines).
+- **Chess Puzzle Ladder** — all 10 puzzles are from Vyomm's own Chess.com
+  rapid games (username vyommmehta), mined with offline Stockfish analysis
+  of the public-API PGN archives and verified for a unique best move
+  (MultiPV, depth 16–18). Mix of "Find the move I missed" and
+  "I found this — can you?"; rated 300–1600 ELO by puzzle difficulty,
+  White to move (board flipped where Vyomm was Black).
 - **More case studies** — launch has the existing 3. Add each new one as
   a card in `index.html` + a detail page in `case-studies/`, after
   anonymisation and Vyomm's review. Nothing publishes without his review.
@@ -110,3 +112,23 @@ Nothing is published yet — review first, then:
 - Case-study figures are labelled illustrative; client names never appear.
 - Motion is restrained (reveal, count-up, shrink header, soft expansion);
   no scroll-jacking/snap/marquee/bounce; `prefers-reduced-motion` respected.
+
+## Branches (25 Dec 2026)
+
+- `main` = live launch site: still-photo hero (`AVATAR_V3 = false` in
+  script.js; intro button + clean audio stay). Commit 5a725af.
+- `avatar-dev` = avatar v3 work preserved exactly as live on 24 Dec
+  (8-direction gaze, blink, viseme lip-sync), branched from aebe9a8.
+  Continue refining there; when ready, open PR avatar-dev → main
+  (flip AVATAR_V3 back to true) and merge to go live.
+
+## Credits
+
+- **Chess pieces** (`assets/pieces/`, used on the Puzzle Ladder and Play
+  Vyomm boards) — the "cburnett" set by Colin M.L. Burnett, taken from the
+  copy distributed by lichess (github.com/lichess-org/lila,
+  `public/piece/cburnett`). The author offers the artwork under a choice of
+  licences (GFDL, CC BY-SA 3.0, GPL v2+, 3-clause BSD); this site uses it
+  under the 3-clause BSD licence — full text in `assets/pieces/LICENSE.txt`.
+  Artwork unmodified.
+- **Play Vyomm engine** — Maia (CSSLab), AGPL-3.0; see `LICENSE-maia.txt`.

@@ -6,7 +6,8 @@
   "use strict";
 
   var FILES = "abcdefgh";
-  var GLYPH = { K: "♚", Q: "♛", R: "♜", B: "♝", N: "♞", P: "♟" };
+  /* cburnett piece set by Colin M.L. Burnett (see README credits) */
+  function pieceSrc(pc) { return "assets/pieces/" + (isWhite(pc) ? "w" : "b") + pc.toUpperCase() + ".svg"; }
   var VALUES = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
 
   /* ================= Rules engine ================= */
@@ -380,10 +381,10 @@
   var promoEl = document.getElementById("pvPromo");
 
   var TIME_CONTROLS = {
-    "1": { base: 60, inc: 0, label: "1 min" },
-    "3": { base: 180, inc: 0, label: "3 min" },
-    "5": { base: 300, inc: 2, label: "5+2" },
-    "10": { base: 600, inc: 2, label: "10+2" }
+    "1": { base: 60, label: "1 min" },
+    "3": { base: 180, label: "3 min" },
+    "5": { base: 300, label: "5 min" },
+    "10": { base: 600, label: "10 min" }
   };
 
   var game = null;         /* active game object or null (overlay showing) */
@@ -419,10 +420,11 @@
         var piece = state.board[sq];
         btn.setAttribute("aria-label", sq + (piece ? ", " + (isWhite(piece) ? "white " : "black ") + piece.toUpperCase() : ", empty"));
         if (piece) {
-          var span = document.createElement("span");
-          span.className = isWhite(piece) ? "piece-w" : "piece-b";
-          span.textContent = GLYPH[piece.toUpperCase()];
-          btn.appendChild(span);
+          var img = document.createElement("img");
+          img.className = "piece-img";
+          img.src = pieceSrc(piece);
+          img.alt = ""; img.draggable = false;
+          btn.appendChild(img);
         }
         if (file === files[0]) {
           var rc = document.createElement("span");
@@ -465,7 +467,7 @@
   function capturedHTML(state, color) {
     var pieces = capturedBy(state, color);
     var glyphs = pieces.map(function (t) {
-      return '<span class="' + (color === "w" ? "piece-b" : "piece-w") + '">' + GLYPH[t] + "</span>";
+      return '<img class="pv-captured-piece" src="assets/pieces/' + (color === "w" ? "b" : "w") + t + '.svg" alt="" draggable="false">';
     }).join("");
     var diff = materialDiff(state);
     var mine = color === "w" ? diff : -diff;
@@ -563,13 +565,11 @@
   function makeMove(move) {
     var legal = legalMoves(game.state);
     var san = toSAN(game.state, move, legal);
-    var mover = game.state.turn;
     game.state = applyMove(game.state, move);
     game.sans.push(san);
     game.lastMove = move;
     game.selected = null;
     game.historyKeys.push(positionKey(game.state));
-    if (game.tc.inc) game.clocks[mover] += game.tc.inc * 1000;
     game.lastTick = performance.now();
     afterMove();
   }
@@ -689,7 +689,11 @@
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "pv-promo-btn";
-      btn.textContent = GLYPH[p.toUpperCase()];
+      var pimg = document.createElement("img");
+      pimg.className = "pv-promo-piece";
+      pimg.src = "assets/pieces/" + game.playerColour + p.toUpperCase() + ".svg";
+      pimg.alt = ""; pimg.draggable = false;
+      btn.appendChild(pimg);
       btn.setAttribute("aria-label", "Promote to " + p);
       btn.addEventListener("click", function () {
         promoEl.hidden = true;
