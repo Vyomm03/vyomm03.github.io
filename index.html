@@ -399,12 +399,13 @@
   <section class="section" id="chess">
     <p class="eyebrow reveal">Off the Clock</p>
     <h2 class="section-title reveal">Chess — the Puzzle Ladder</h2>
-    <p class="section-lede reveal">Chess is my hobby — I play daily and explain my games on YouTube, Road to 1000 ELO, mistakes included. These ten puzzles are for you — and all ten are from my own Chess.com games, moves I found and moves I missed. They rise from a 300 ELO back-rank mate to a 1600 ELO finish, White to move in every one (board flipped where I was Black). How far up the ladder can you climb?</p>
+    <p class="section-lede reveal">Chess is my hobby — I play daily and explain my games on YouTube, Road to 1000 ELO, mistakes included. These ten puzzles are for you — and all ten are from my own Chess.com games, moves I found and moves I missed. They rise from a 300 ELO back-rank mate to a 1600 ELO finish, White to move in every one. How far up the ladder can you climb?</p>
 
     <div class="chess-layout">
       <div class="chess-board-wrap reveal">
         <div class="chess-board" id="chessBoard" role="grid" aria-label="Chess puzzle board"></div>
         <div class="chess-confetti" id="chessConfetti" aria-hidden="true"></div>
+        <div class="chess-wrong-stamp" id="chessWrongStamp" hidden aria-hidden="true"><span class="stamp-x">&#10007;</span><span class="stamp-pill">Not that one</span></div>
         <p class="chess-message" id="chessMessage" aria-live="polite"></p>
       </div>
 
@@ -442,6 +443,7 @@
       <div class="chess-board-wrap reveal">
         <div class="pv-player-row">
           <span class="pv-name" id="pvNameTop">Vyomm</span>
+          <span class="pv-thinking" id="pvThinkingTop" hidden>Vyomm is thinking&hellip;</span>
           <span class="pv-captured" id="pvCapturedTop" aria-hidden="true"></span>
           <span class="pv-clock" id="pvClockTop">5:00</span>
         </div>
@@ -463,9 +465,19 @@
             </div>
           </div>
           <div class="pv-promo" id="pvPromo" hidden></div>
+          <div class="chess-confetti pv-confetti" id="pvConfetti" aria-hidden="true"></div>
+          <div class="pv-result" id="pvResult" hidden role="dialog" aria-label="Game result">
+            <p class="pv-result-title" id="pvResultTitle"></p>
+            <p class="pv-result-sub" id="pvResultSub"></p>
+            <div class="pv-result-actions">
+              <button class="pv-result-rematch" id="pvResultRematch" type="button">Rematch</button>
+              <button class="pv-result-view" id="pvResultView" type="button">View board</button>
+            </div>
+          </div>
         </div>
         <div class="pv-player-row">
           <span class="pv-name" id="pvNameBottom">You</span>
+          <span class="pv-thinking" id="pvThinkingBottom" hidden>Vyomm is thinking&hellip;</span>
           <span class="pv-captured" id="pvCapturedBottom" aria-hidden="true"></span>
           <span class="pv-clock" id="pvClockBottom">5:00</span>
         </div>

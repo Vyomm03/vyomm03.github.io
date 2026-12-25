@@ -348,13 +348,24 @@
     });
   }
 
+  /* Humanised thinking time (ms): scaled by clock, faster in the opening,
+     near-instant in time trouble. rand in [0,1). */
+  function thinkingDelay(baseSec, moveCount, clockLeftMs, rand) {
+    var ranges = { 60: [400, 1200], 180: [800, 2500], 300: [1000, 3500], 600: [1500, 5000] };
+    var r = ranges[baseSec] || [800, 2500];
+    var target = r[0] + rand * (r[1] - r[0]);
+    if (moveCount < 6) target /= 2;               /* opening: book-ish pace */
+    if (clockLeftMs < 10000) target = Math.min(target, clockLeftMs * 0.10);
+    return Math.max(40, target);
+  }
+
   /* Node export for rule/encoding tests */
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
       startState: startState, legalMoves: legalMoves, applyMove: applyMove,
       gameStatus: gameStatus, toSAN: toSAN, inCheck: inCheck,
       insufficientMaterial: insufficientMaterial, positionKey: positionKey,
-      maiaTokens: maiaTokens, maiaMoveIndex: maiaMoveIndex
+      maiaTokens: maiaTokens, maiaMoveIndex: maiaMoveIndex, thinkingDelay: thinkingDelay
     };
     return;
   }
@@ -379,6 +390,15 @@
   var rematchBtn = document.getElementById("pvRematch");
   var newGameBtn = document.getElementById("pvNewGame");
   var promoEl = document.getElementById("pvPromo");
+  var thinkingTopEl = document.getElementById("pvThinkingTop");
+  var thinkingBottomEl = document.getElementById("pvThinkingBottom");
+  var resultEl = document.getElementById("pvResult");
+  var resultTitleEl = document.getElementById("pvResultTitle");
+  var resultSubEl = document.getElementById("pvResultSub");
+  var resultRematchBtn = document.getElementById("pvResultRematch");
+  var resultViewBtn = document.getElementById("pvResultView");
+  var pvConfettiEl = document.getElementById("pvConfetti");
+  var pvReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var TIME_CONTROLS = {
     "1": { base: 60, label: "1 min" },
@@ -388,6 +408,7 @@
   };
 
   var game = null;         /* active game object or null (overlay showing) */
+  var resignArmTimer = null;
   var chosenColour = "w";  /* w | b | random */
   var gameSeq = 0;
 
@@ -487,6 +508,8 @@
     var top = opp(game.playerColour), bottom = game.playerColour;
     nameTopEl.textContent = top === game.playerColour ? "You" : "Vyomm";
     nameBottomEl.textContent = bottom === game.playerColour ? "You" : "Vyomm";
+    if (thinkingTopEl) thinkingTopEl.hidden = !(game.thinking && top !== game.playerColour);
+    if (thinkingBottomEl) thinkingBottomEl.hidden = !(game.thinking && bottom !== game.playerColour);
     clockTopEl.textContent = fmtClock(game.clocks[top]);
     clockBottomEl.textContent = fmtClock(game.clocks[bottom]);
     clockTopEl.classList.toggle("is-active", !game.over && game.state.turn === top);
@@ -523,14 +546,42 @@
     boardEl.classList.remove("is-blurred");
   }
 
+  function pvCelebrate() {
+    if (pvReducedMotion || !pvConfettiEl) return;
+    pvConfettiEl.innerHTML = "";
+    var colours = ["#0f5e5c", "#c4a25c", "#7fb5ad", "#f0e6d2", "#9fd3cd"];
+    for (var i = 0; i < 36; i++) {
+      var bit = document.createElement("span");
+      bit.style.left = (Math.random() * 96) + "%";
+      bit.style.background = colours[i % colours.length];
+      bit.style.animationDelay = (Math.random() * 0.35) + "s";
+      bit.style.transform = "rotate(" + Math.round(Math.random() * 180) + "deg)";
+      pvConfettiEl.appendChild(bit);
+    }
+    setTimeout(function () { pvConfettiEl.innerHTML = ""; }, 2400);
+  }
+  function showResultOverlay(headline, detail, playerWon) {
+    if (!resultEl) return;
+    resultTitleEl.textContent = headline;
+    resultSubEl.textContent = detail || "";
+    resultEl.hidden = false;
+    if (playerWon) pvCelebrate();
+  }
+  function hideResultOverlay() {
+    if (resultEl) resultEl.hidden = true;
+    if (pvConfettiEl) pvConfettiEl.innerHTML = "";
+  }
+
   function endGame(result, reason) {
     if (!game || game.over) return;
     game.over = true;
+    game.thinking = false;
+    clearTimeout(resignArmTimer);
     clearInterval(game.timer);
     var playerWon = (result === "1-0" && game.playerColour === "w") ||
                     (result === "0-1" && game.playerColour === "b");
     var draw = result === "1/2-1/2";
-    var headline = draw ? "Honours even 🤝" : playerWon ? "You beat Vyomm! 🏆" : "Vyomm wins this one — rematch?";
+    var headline = draw ? "Honours even 🤝" : playerWon ? "You beat Vyomm! 🏆" : "Vyomm wins this one";
     var detail = {
       "checkmate": draw ? "" : playerWon ? "Checkmate. Beautifully done." : "Checkmate. He got you this time.",
       "stalemate": "Stalemate — no legal moves.",
@@ -547,6 +598,7 @@
     newGameBtn.hidden = false;
     renderBoard(game.state, { orientation: game.playerColour, lastMove: game.lastMove });
     renderPanel();
+    showResultOverlay(headline, detail, playerWon && !draw);
   }
 
   function afterMove() {
@@ -577,22 +629,24 @@
   function scheduleEngineMove() {
     var id = game.id, state = game.state;
     var started = performance.now();
+    /* Target thinking time decided up front so inference overlaps the
+       delay instead of adding to it; the persona spends its own clock. */
+    var target = thinkingDelay(game.tc.base, game.sans.length,
+      game.clocks[game.state.turn], Math.random());
+    game.thinking = true;
+    renderPanel();
     engineMove(state).then(function (move) {
       if (!game || game.id !== id || game.over) return;
-      /* humanised pause, shorter in bullet / time trouble */
-      var clockLeft = game.clocks[game.state.turn];
-      var lo = 350, hi = 1200;
-      if (game.tc.base <= 60) { lo = 150; hi = 500; }
-      else if (game.tc.base <= 180) { lo = 250; hi = 800; }
-      if (clockLeft < 15000) { lo = 60; hi = 250; }
-      var target = lo + Math.random() * (hi - lo);
       var wait = Math.max(0, target - (performance.now() - started));
       setTimeout(function () {
         if (!game || game.id !== id || game.over) return;
+        game.thinking = false;
         makeMove(move);
       }, wait);
     }).catch(function () {
       if (!game || game.id !== id || game.over) return;
+      game.thinking = false;
+      renderPanel();
       setStatus("Vyomm couldn't sit down — the engine failed to load. Check your connection and try a new game.", "bad");
       resignBtn.hidden = true;
       newGameBtn.hidden = false;
@@ -627,14 +681,16 @@
       state: startState(),
       clocks: { w: tc.base * 1000, b: tc.base * 1000 },
       sans: [], historyKeys: [], lastMove: null, selected: null,
-      over: false, lastTick: performance.now(), timer: null
+      over: false, thinking: false, lastTick: performance.now(), timer: null
     };
     game.historyKeys.push(positionKey(game.state));
     hideOverlay();
+    hideResultOverlay();
     promoEl.hidden = true;
     resignBtn.hidden = false;
     resignBtn.textContent = "Resign";
     resignBtn.dataset.armed = "";
+    clearTimeout(resignArmTimer);
     rematchBtn.hidden = true;
     newGameBtn.hidden = true;
     renderBoard(game.state, { orientation: playerColour });
@@ -722,7 +778,8 @@
     if (!resignBtn.dataset.armed) {
       resignBtn.dataset.armed = "1";
       resignBtn.textContent = "Sure? Tap again";
-      setTimeout(function () {
+      clearTimeout(resignArmTimer);
+      resignArmTimer = setTimeout(function () {
         resignBtn.dataset.armed = "";
         if (game && !game.over) resignBtn.textContent = "Resign";
       }, 3000);
@@ -741,11 +798,20 @@
     rematchBtn.hidden = true;
     newGameBtn.hidden = true;
     promoEl.hidden = true;
+    hideResultOverlay();
+    if (thinkingTopEl) thinkingTopEl.hidden = true;
+    if (thinkingBottomEl) thinkingBottomEl.hidden = true;
     movesEl.innerHTML = '<span class="pv-moves-empty">Moves will appear here.</span>';
     setStatus("");
     renderBoard(previewState(), {});
     showOverlay("Do you fancy a game?", "Play Vyomm — my moves, my level, my blunders included. Pick a clock:", true);
   });
+
+  if (resultRematchBtn) resultRematchBtn.addEventListener("click", function () {
+    hideResultOverlay();
+    rematchBtn.click();
+  });
+  if (resultViewBtn) resultViewBtn.addEventListener("click", hideResultOverlay);
 
   /* Initial blurred preview */
   renderBoard(previewState(), {});

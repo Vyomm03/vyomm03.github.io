@@ -354,7 +354,7 @@
   /* ---------- Chess Puzzle Ladder ----------
      10 puzzles, all from Vyomm's own Chess.com rapid games (mined and
      verified with Stockfish: unique best move, MultiPV depth 16-18),
-     White to move (board flipped where he was Black), rated
+     White to move, rated
      300-1600 ELO by puzzle difficulty, increasing difficulty.
      Each puzzle: placement {square: piece} (uppercase = White),
      solutions = list of accepted lines, moves in UCI (e2e4),
@@ -366,7 +366,7 @@
       placement: { d1: "R", c1: "K", h2: "P", b2: "P", a2: "P", g3: "P", e3: "P", c3: "P", f4: "b", g5: "R", h7: "p", f7: "p", e7: "r", c7: "p", b7: "p", a7: "p", e8: "k", d8: "r" },
       solutions: [["g5g8"]],
       personal: { badge: "From my games",
-        story: "From my game against ABOALHADI99 on 20 December 2026. I played Rxd1+ and won material — but Rg1 was checkmate on the spot, and the game still ended drawn by repetition. Lesson: when a king is boxed in by his own pieces, check the back rank before grabbing material. (Board flipped — you are playing my pieces.)",
+        story: "From my game against ABOALHADI99 on 20 December 2026. I played Rxd1+ and won material — but Rg1 was checkmate on the spot, and the game still ended drawn by repetition. Lesson: when a king is boxed in by his own pieces, check the back rank before grabbing material.",
         link: "https://www.chess.com/game/live/190225131946" } },
     { title: "Puzzle 2 · 450 ELO — I found this. Can you?", hint: "One knight check forks the queen on a6 and the rook on a8. Take the queen.",
       placement: { h8: "r", f8: "b", e8: "k", c8: "b", b8: "n", a8: "r", h7: "p", g7: "p", f7: "p", e7: "p", b7: "p", a7: "p", f6: "n", a6: "q", d5: "N", c5: "p", d3: "P", h2: "P", g2: "P", f2: "P", d2: "B", c2: "P", b2: "P", a2: "P", h1: "R", g1: "N", f1: "B", e1: "K", d1: "Q", a1: "R" },
@@ -378,13 +378,13 @@
       placement: { g1: "K", e1: "R", d1: "b", c1: "B", b1: "N", a1: "R", h2: "P", g2: "B", f2: "P", d2: "P", b2: "P", a2: "P", g3: "P", d3: "q", e5: "N", h7: "p", g7: "p", f7: "p", e7: "p", b7: "p", a7: "p", h8: "r", g8: "n", f8: "b", e8: "k", b8: "n", a8: "r" },
       solutions: [["e5d3", "d1a4", "g2b7"]],
       personal: { badge: "From my games",
-        story: "From my game against MahmoudYahia86 on 17 December 2026 — this one I found. The queen wandered to d6 and my knight simply took her: Nxd6, and after Ba5 the bishop grabbed b2, skewering the rook on a1. Lesson: before every move, check what the enemy knights attack — queens make tempting targets. (Board flipped — you are playing my pieces.)",
+        story: "From my game against MahmoudYahia86 on 17 December 2026 — this one I found. The queen wandered to d6 and my knight simply took her: Nxd6, and after Ba5 the bishop grabbed b2, skewering the rook on a1. Lesson: before every move, check what the enemy knights attack — queens make tempting targets.",
         link: "https://www.chess.com/game/live/189951251316" } },
     { title: "Puzzle 4 · 750 ELO — I found this. Can you?", hint: "Bishop takes on f7 with check. The king is driven into the corner — then the rook on e8 falls, to bishop or queen.",
       placement: { h1: "R", g1: "N", e1: "K", b1: "R", h2: "P", g2: "P", f2: "P", d3: "P", c3: "P", c4: "B", a4: "q", g6: "p", h7: "p", f7: "p", e7: "Q", b7: "p", a7: "p", g8: "k", e8: "r", c8: "b", b8: "n", a8: "r" },
       solutions: [["c4f7", "g8h8", "f7e8"], ["c4f7", "g8h8", "e7e8"]],
       personal: { badge: "From my games",
-        story: "From my game against Akhadkhon456 on 7 December 2026 — this one I found. Bxf2+ drove the king into the corner on h1, and the rook on e1 fell next. Lesson: a checking bishop can attack the king and a rook at the same time. (Board flipped — you are playing my pieces.)",
+        story: "From my game against Akhadkhon456 on 7 December 2026 — this one I found. Bxf2+ drove the king into the corner on h1, and the rook on e1 fell next. Lesson: a checking bishop can attack the king and a rook at the same time.",
         link: "https://www.chess.com/game/live/188967052934" } },
     { title: "Puzzle 5 · 950 ELO — I found this. Can you?", hint: "Sacrifice the rook on d5. After the recapture, swing your other rook to f1 — the advanced pawns and the open f-file do the rest.",
       placement: { c8: "k", c7: "p", b7: "p", a7: "p", h6: "b", e6: "p", f5: "p", e5: "P", d5: "r", c5: "P", g4: "p", h2: "P", e2: "K", b2: "P", a2: "P", g1: "R", d1: "R" },
@@ -396,7 +396,7 @@
       placement: { e1: "R", d1: "R", h2: "P", f2: "P", c2: "K", b2: "P", a2: "P", f4: "b", d4: "p", g5: "q", c5: "p", f6: "n", e6: "Q", h7: "p", g7: "p", a7: "p", h8: "k", e8: "r" },
       solutions: [["e6e8", "f6g8", "e8f7"]],
       personal: { badge: "From my games",
-        story: "From my game against dstphns1 on 19 November 2026. I played Qf2 immediately and got checkmated. Qxe1+ first — and only then Qf2, trapping the knight on g1 with every escape square covered. Lesson: the same move can be a blunder or a winner depending on move order. (Board flipped — you are playing my pieces.)",
+        story: "From my game against dstphns1 on 19 November 2026. I played Qf2 immediately and got checkmated. Qxe1+ first — and only then Qf2, trapping the knight on g1 with every escape square covered. Lesson: the same move can be a blunder or a winner depending on move order.",
         link: "https://www.chess.com/game/live/187566243332" } },
     { title: "Puzzle 7 · 1250 ELO — I found this. Can you?", hint: "Sacrifice the rook on g8 to decoy the king there — then your bishop takes the long diagonal, the knight on c8 is attacked, and the b6 pawn falls.",
       placement: { g8: "r", c8: "n", h7: "p", f7: "k", f6: "p", d6: "b", b6: "p", c5: "p", c4: "P", a4: "p", g3: "R", f3: "p", a3: "P", h2: "P", f2: "P", g1: "K", f1: "B", b1: "R" },
@@ -408,7 +408,7 @@
       placement: { g1: "K", f1: "R", h2: "P", f2: "P", c2: "P", g3: "P", a3: "P", g4: "p", e4: "p", h5: "p", f5: "r", d5: "R", c5: "p", b5: "p", h6: "r", d6: "Q", a6: "p", g7: "k", f7: "p", d7: "P", d8: "q" },
       solutions: [["d6c5", "f5d5", "c5d5"]],
       personal: { badge: "From my games",
-        story: "From my game against StayStoicAndHappy on 20 December 2026. I played Qe2 and went from winning to losing in one move, though I recovered to win. Qxc4! was there: the capture also attacks the rook, and after Rxd4, Qxd4 wins it. Lesson: a capture that creates a second threat is the hardest move to answer. (Board flipped — you are playing my pieces.)",
+        story: "From my game against StayStoicAndHappy on 20 December 2026. I played Qe2 and went from winning to losing in one move, though I recovered to win. Qxc4! was there: the capture also attacks the rook, and after Rxd4, Qxd4 wins it. Lesson: a capture that creates a second threat is the hardest move to answer.",
         link: "https://www.chess.com/game/live/190207287870" } },
     { title: "Puzzle 9 · 1500 ELO — Find the move I missed", hint: "Mate in one. The king on d8 is smothered by his own army — one knight move finishes it.",
       placement: { h8: "r", e8: "q", d8: "k", c8: "b", a8: "r", h7: "p", g7: "p", e7: "b", d7: "n", b7: "p", a7: "p", d6: "n", c6: "p", f5: "p", c5: "B", f4: "N", f3: "N", d3: "B", h2: "P", g2: "P", f2: "P", c2: "P", b2: "P", a2: "P", g1: "K", e1: "R", d1: "Q", a1: "R" },
@@ -420,7 +420,7 @@
       placement: { g1: "K", f2: "R", g3: "P", h4: "P", a4: "P", h5: "r", f5: "P", b5: "P", h6: "p", g6: "p", b6: "p", h7: "k", g7: "q", b7: "Q" },
       solutions: [["f5g6", "h7h8", "f2f8", "g7f8", "b7h7"]],
       personal: { badge: "From my games",
-        story: "From my game against Oldaly on 28 November 2026. I played Qxg2+, won the queen — and the game still ended in stalemate. fxg3+ was mate in three: Kh1, Rf1+ Qxf1, Qh2#. Lesson: before grabbing the queen, check whether the pawn moves are mate. (Board flipped — you are playing my pieces.)",
+        story: "From my game against Oldaly on 28 November 2026. I played Qxg2+, won the queen — and the game still ended in stalemate. fxg3+ was mate in three: Kh1, Rf1+ Qxf1, Qh2#. Lesson: before grabbing the queen, check whether the pawn moves are mate.",
         link: "https://www.chess.com/game/live/188195125002" } }
   ];
 
@@ -638,6 +638,7 @@
       shareWrap.hidden = true;
       if (storyEl) { storyEl.hidden = true; storyEl.innerHTML = ""; }
       boardEl.classList.remove("is-solved", "is-wrong", "shake");
+      hideWrongStamp();
       var conf = document.getElementById("chessConfetti");
       if (conf) conf.innerHTML = "";
       setMessage("White to move. Find the best move.");
@@ -649,6 +650,26 @@
       var from = uci.slice(0, 2), to = uci.slice(2, 4);
       state.placement[to] = state.placement[from];
       delete state.placement[from];
+    }
+
+    var wrongStampEl = document.getElementById("chessWrongStamp");
+    var wrongStampTimer = null;
+    function hideWrongStamp() {
+      if (wrongStampTimer) { clearTimeout(wrongStampTimer); wrongStampTimer = null; }
+      if (wrongStampEl) { wrongStampEl.hidden = true; wrongStampEl.classList.remove("is-leaving"); }
+    }
+    function showWrongStamp() {
+      if (!wrongStampEl) return;
+      hideWrongStamp();
+      wrongStampEl.hidden = false;
+      /* restart stamp animation */
+      wrongStampEl.classList.remove("is-leaving");
+      var x = wrongStampEl.querySelector(".stamp-x");
+      if (x && !reducedMotion) { x.style.animation = "none"; void x.offsetWidth; x.style.animation = ""; }
+      wrongStampTimer = setTimeout(function () {
+        wrongStampEl.classList.add("is-leaving");
+        wrongStampTimer = setTimeout(hideWrongStamp, reducedMotion ? 0 : 260);
+      }, 1200);
     }
 
     var confettiEl = document.getElementById("chessConfetti");
@@ -740,11 +761,13 @@
         boardEl.classList.remove("shake", "is-wrong", "is-solved");
         void boardEl.offsetWidth;
         boardEl.classList.add("shake", "is-wrong");
+        showWrongStamp();
         render(null, null, uci);
         updatePanel();
         return;
       }
       state.candidates = matching;
+      hideWrongStamp();
       boardEl.classList.remove("shake", "is-wrong");
       applyMove(uci);
       state.step += 1;
