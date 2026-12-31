@@ -10,21 +10,56 @@
 <meta property="og:description" content="An IAS 32 judgement, anonymised: the shares are equity — but is the promise to buy them back?">
 <meta property="og:image" content="../assets/display-picture.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23faf6ee'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' fill='%230f5e5c' text-anchor='middle'%3EV%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#faf6ee" id="themeColorMeta">
+<script>
+  (function() {
+    var stored = null;
+    try { stored = localStorage.getItem('theme'); } catch (e) { /* ignore */ }
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var theme = stored || (prefersDark ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', theme);
+    // Update theme-color meta tag
+    var meta = document.getElementById('themeColorMeta');
+    if (meta) {
+      meta.setAttribute('content', theme === 'dark' ? '#1c1a17' : '#faf6ee');
+    }
+  })();
+</script>
 <link rel="stylesheet" href="../styles.css">
 </head>
 <body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
 <header class="nav is-scrolled">
-  <a class="nav-brand" href="../index.html">
-    <img src="../assets/display-picture.jpg" alt="" width="34" height="34">
+  <a class="nav-brand" href="../index.html" aria-label="Vyomm Mehta — home">
+    <img src="../assets/display-picture.jpg" alt="Vyomm Mehta" width="34" height="34">
     <span>Vyomm Mehta</span>
   </a>
   <nav class="nav-links nav-links-simple" aria-label="Main">
     <a href="../index.html#case-studies">Case Studies</a>
     <a class="nav-cv" href="../assets/Vyomm-Mehta-CV.pdf" download>Download CV</a>
   </nav>
+  <button class="theme-toggle" id="themeToggle" aria-label="Switch to dark mode" aria-pressed="false" type="button">
+    <span class="theme-icon">
+      <span class="theme-icon-sun">
+        <span class="sun-center"></span>
+        <span class="sun-ray"></span>
+        <span class="sun-ray"></span>
+        <span class="sun-ray"></span>
+        <span class="sun-ray"></span>
+        <span class="sun-ray"></span>
+        <span class="sun-ray"></span>
+        <span class="sun-ray"></span>
+        <span class="sun-ray"></span>
+      </span>
+      <span class="theme-icon-moon">
+        <span class="moon-shape"></span>
+      </span>
+    </span>
+  </button>
 </header>
 
-<main class="article">
+<main class="article" id="main-content">
   <p class="eyebrow">Case Study · IAS 32 · Financial Instruments</p>
   <h1>Options over minority shares: liability or equity?</h1>
   <p class="lede">A parent writes put options over the minority stake in its subsidiary. The shares are equity — but is the promise to buy them back?</p>
@@ -48,9 +83,13 @@
   <h2>Illustrative numbers</h2>
   <p>Suppose the formula price for the minority stake is expected to be ₹120 crore (illustrative) in three years, and an appropriate discount rate gives a present value of ₹98 crore. On day one the group records:</p>
   <table>
-    <tr><th>Entry</th><th>Debit</th><th>Credit</th></tr>
-    <tr><td>Equity attributable to parent</td><td>₹98 crore</td><td></td></tr>
-    <tr><td>Put option liability (IAS 32)</td><td></td><td>₹98 crore</td></tr>
+    <thead>
+      <tr><th scope="col">Entry</th><th scope="col">Debit</th><th scope="col">Credit</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Equity attributable to parent</td><td>₹98 crore</td><td></td></tr>
+      <tr><td>Put option liability (IAS 32)</td><td></td><td>₹98 crore</td></tr>
+    </tbody>
   </table>
   <p>Each period the liability accretes towards the redemption amount, and changes in the expected formula price — because earnings moved — flow through remeasurement. If the put is exercised, cash settles the liability and the NCI is derecognised as an equity transaction. If it lapses unexercised, the liability is reversed back to equity.</p>
 
@@ -59,7 +98,7 @@
 
   <p class="disclaimer">Anonymised and generalised from advisory work. Names, sectors and figures are illustrative and scaled; this is not accounting advice for any specific transaction.</p>
 
-  <nav class="article-nav" aria-label="More case studies">
+  <nav class="article-nav" aria-label="Case study navigation">
     <a href="../index.html#case-studies">← All case studies</a>
     <a href="reverse-acquisition.html">Next: When the acquiree is really the acquirer →</a>
   </nav>
@@ -69,5 +108,46 @@
   <p>© 2026 Vyomm Mehta</p>
   <p class="footer-quiet">Built with HTML, CSS and love.</p>
 </footer>
+
+<script>
+  (function() {
+    "use strict";
+    function setStoredTheme(theme) {
+      try { localStorage.setItem("theme", theme); } catch (e) { /* ignore */ }
+    }
+    function updateThemeColor(theme) {
+      var meta = document.getElementById("themeColorMeta");
+      if (meta) {
+        meta.setAttribute("content", theme === "dark" ? "#1c1a17" : "#faf6ee");
+      }
+    }
+    
+    var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var themeToggle = document.getElementById("themeToggle");
+    if (themeToggle) {
+      // Set initial ARIA state based on current theme
+      var initialTheme = document.documentElement.getAttribute("data-theme") || "light";
+      var isDark = initialTheme === "dark";
+      themeToggle.setAttribute("aria-pressed", String(isDark));
+      themeToggle.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+      
+      themeToggle.addEventListener("click", function () {
+        var html = document.documentElement;
+        var current = html.getAttribute("data-theme") || "light";
+        var next = current === "light" ? "dark" : "light";
+        if (!reducedMotion) {
+          html.classList.add("theme-transition");
+          setTimeout(function() { html.classList.remove("theme-transition"); }, 400);
+        }
+        html.setAttribute("data-theme", next);
+        setStoredTheme(next);
+        updateThemeColor(next);
+        var isDark = next === "dark";
+        themeToggle.setAttribute("aria-pressed", String(isDark));
+        themeToggle.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+      });
+    }
+  })();
+</script>
 </body>
 </html>

@@ -3,6 +3,50 @@
   "use strict";
   var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* ---------- Theme toggle ---------- */
+  function getStoredTheme() {
+    try { return localStorage.getItem("theme"); } catch (e) { return null; }
+  }
+  function setStoredTheme(theme) {
+    try { localStorage.setItem("theme", theme); } catch (e) { /* ignore */ }
+  }
+  function updateThemeColor(theme) {
+    var meta = document.getElementById("themeColorMeta");
+    if (meta) {
+      meta.setAttribute("content", theme === "dark" ? "#1c1a17" : "#faf6ee");
+    }
+  }
+  
+  var themeToggle = document.getElementById("themeToggle");
+  if (themeToggle) {
+    // Set initial ARIA state based on current theme
+    var initialTheme = document.documentElement.getAttribute("data-theme") || "light";
+    var isDark = initialTheme === "dark";
+    themeToggle.setAttribute("aria-pressed", String(isDark));
+    themeToggle.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+    
+    themeToggle.addEventListener("click", function () {
+      var html = document.documentElement;
+      var current = html.getAttribute("data-theme") || "light";
+      var next = current === "light" ? "dark" : "light";
+      
+      // Add transition class for smooth color change
+      if (!reducedMotion) {
+        html.classList.add("theme-transition");
+        setTimeout(function() {
+          html.classList.remove("theme-transition");
+        }, 400);
+      }
+      
+      html.setAttribute("data-theme", next);
+      setStoredTheme(next);
+      updateThemeColor(next);
+      var isDark = next === "dark";
+      themeToggle.setAttribute("aria-pressed", String(isDark));
+      themeToggle.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+    });
+  }
+
   /* ---------- Year ---------- */
   var yearEl = document.getElementById("year");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
@@ -441,10 +485,16 @@
     var badgeEl = document.getElementById("puzzleBadge");
 
     var FILES = "abcdefgh";
+    function getLadderBest() {
+      try { return parseInt(localStorage.getItem("vyomm-ladder-best") || "0", 10) || 0; } catch (e) { return 0; }
+    }
+    function setLadderBest(val) {
+      try { localStorage.setItem("vyomm-ladder-best", String(val)); } catch (e) { /* ignore */ }
+    }
     var state = {
       idx: 0, placement: {}, step: 0, candidates: [], selected: null,
       solved: {}, score: 0, streak: 0, flawed: false, finished: false, busy: false,
-      best: parseInt(localStorage.getItem("vyomm-ladder-best") || "0", 10) || 0
+      best: getLadderBest()
     };
     bestEl.textContent = state.best;
 
@@ -702,7 +752,7 @@
           state.streak += 1;
           if (state.streak > state.best) {
             state.best = state.streak;
-            localStorage.setItem("vyomm-ladder-best", String(state.best));
+            setLadderBest(state.best);
           }
         } else {
           state.streak = 0;

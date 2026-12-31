@@ -11,13 +11,31 @@
 <meta property="og:image" content="assets/display-picture.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23faf6ee'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' fill='%230f5e5c' text-anchor='middle'%3EV%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#faf6ee" id="themeColorMeta">
+<script>
+  // Apply theme before first paint to prevent flash
+  (function() {
+    var stored = null;
+    try { stored = localStorage.getItem('theme'); } catch (e) { /* ignore */ }
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var theme = stored || (prefersDark ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', theme);
+    // Update theme-color meta tag
+    var meta = document.getElementById('themeColorMeta');
+    if (meta) {
+      meta.setAttribute('content', theme === 'dark' ? '#1c1a17' : '#faf6ee');
+    }
+  })();
+</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
 <header class="nav" id="siteNav">
-  <a class="nav-brand" href="#top" aria-label="Vyomm Mehta — home">
-    <img src="assets/display-picture.jpg" alt="" width="34" height="34">
+  <a class="nav-brand" href="#main-content" aria-label="Vyomm Mehta — home">
+    <img src="assets/display-picture.jpg" alt="Vyomm Mehta" width="34" height="34">
     <span>Vyomm Mehta</span>
   </a>
   <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Open menu">
@@ -32,9 +50,27 @@
     <a href="#contact">Contact</a>
     <a class="nav-cv" href="assets/Vyomm-Mehta-CV.pdf" download>Download CV</a>
   </nav>
+  <button class="theme-toggle" id="themeToggle" aria-label="Switch to dark mode" aria-pressed="false" type="button">
+    <span class="theme-icon">
+      <span class="theme-icon-sun">
+        <span class="sun-center"></span>
+        <span class="sun-ray"></span>
+        <span class="sun-ray"></span>
+        <span class="sun-ray"></span>
+        <span class="sun-ray"></span>
+        <span class="sun-ray"></span>
+        <span class="sun-ray"></span>
+        <span class="sun-ray"></span>
+        <span class="sun-ray"></span>
+      </span>
+      <span class="theme-icon-moon">
+        <span class="moon-shape"></span>
+      </span>
+    </span>
+  </button>
 </header>
 
-<main id="top">
+<main id="main-content">
 
   <!-- ============ HERO ============ -->
   <section class="hero" id="hero">
@@ -75,7 +111,7 @@
       </p>
     </div>
 
-    <a class="scroll-cue" href="#proof" aria-label="Scroll down">
+    <a class="scroll-cue" href="#proof" aria-label="Scroll to career highlights">
       <span class="scroll-cue-line" aria-hidden="true"></span>
       <span>Scroll</span>
     </a>
@@ -497,17 +533,17 @@
     </div>
 
     <div class="video-grid">
-      <a class="video-card reveal" href="https://www.youtube.com/watch?v=7ndM-AAEXzs" target="_blank" rel="noopener">
+      <a class="video-card reveal" href="https://www.youtube.com/watch?v=7ndM-AAEXzs" target="_blank" rel="noopener" aria-label="Watch Rapid Game #013 — Road to 1000 ELO on YouTube">
         <span class="video-thumb"><img src="https://i.ytimg.com/vi/7ndM-AAEXzs/hqdefault.jpg" alt="" loading="lazy" onerror="this.parentNode.classList.add('thumb-fallback');this.remove()"><span class="video-play" aria-hidden="true">▶</span></span>
         <span class="video-title">Rapid Game #013 — Road to 1000 ELO</span>
         <span class="video-sub">Chess.com rapid, explained live</span>
       </a>
-      <a class="video-card reveal" href="https://www.youtube.com/watch?v=aeVV9-GLX_E" target="_blank" rel="noopener">
+      <a class="video-card reveal" href="https://www.youtube.com/watch?v=aeVV9-GLX_E" target="_blank" rel="noopener" aria-label="Watch Rapid Game #012 — Road to 1000 ELO on YouTube">
         <span class="video-thumb"><img src="https://i.ytimg.com/vi/aeVV9-GLX_E/hqdefault.jpg" alt="" loading="lazy" onerror="this.parentNode.classList.add('thumb-fallback');this.remove()"><span class="video-play" aria-hidden="true">▶</span></span>
         <span class="video-title">Rapid Game #012 — Road to 1000 ELO</span>
         <span class="video-sub">Chess.com rapid, explained live</span>
       </a>
-      <a class="video-card reveal" href="https://www.youtube.com/watch?v=0MovHmuQr8I" target="_blank" rel="noopener">
+      <a class="video-card reveal" href="https://www.youtube.com/watch?v=0MovHmuQr8I" target="_blank" rel="noopener" aria-label="Watch Puzzle Session #002 on YouTube">
         <span class="video-thumb"><img src="https://i.ytimg.com/vi/0MovHmuQr8I/hqdefault.jpg" alt="" loading="lazy" onerror="this.parentNode.classList.add('thumb-fallback');this.remove()"><span class="video-play" aria-hidden="true">▶</span></span>
         <span class="video-title">Puzzle Session #002</span>
         <span class="video-sub">Solving puzzles, thinking out loud</span>
