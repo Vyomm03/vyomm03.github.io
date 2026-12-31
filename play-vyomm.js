@@ -423,6 +423,7 @@
         if (m.from === opts.selected) targets[m.to] = m;
       });
     }
+    var restoreFocus = boardControls.beforeRender(boardEl);
     boardEl.innerHTML = "";
     var ranks = orientation === "w" ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
     var files = orientation === "w" ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
@@ -439,7 +440,7 @@
         if (opts.lastMove && (opts.lastMove.from === sq || opts.lastMove.to === sq)) btn.classList.add("is-last");
         if (checkSq === sq) btn.classList.add("is-check");
         var piece = state.board[sq];
-        btn.setAttribute("aria-label", sq + (piece ? ", " + (isWhite(piece) ? "white " : "black ") + piece.toUpperCase() : ", empty"));
+        btn.setAttribute("aria-label", boardControls.label(sq, piece, btn));
         if (piece) {
           var img = document.createElement("img");
           img.className = "piece-img";
@@ -461,6 +462,7 @@
         boardEl.appendChild(btn);
       });
     });
+    restoreFocus();
   }
 
   function capturedBy(state, color) {
@@ -537,12 +539,14 @@
     overlayTitle.textContent = title;
     overlaySub.textContent = sub;
     overlayEl.hidden = false;
+    boardEl.inert = true;
     boardEl.classList.add("is-blurred");
     pillEls.forEach(function (p) { p.disabled = !showPills; p.hidden = !showPills; });
     colourEls.forEach(function (b) { b.hidden = !showPills; });
   }
   function hideOverlay() {
     overlayEl.hidden = true;
+    boardEl.inert = false;
     boardEl.classList.remove("is-blurred");
   }
 
@@ -565,10 +569,12 @@
     resultTitleEl.textContent = headline;
     resultSubEl.textContent = detail || "";
     resultEl.hidden = false;
+    boardEl.inert = true;
     if (playerWon) pvCelebrate();
   }
   function hideResultOverlay() {
     if (resultEl) resultEl.hidden = true;
+    boardEl.inert = false;
     if (pvConfettiEl) pvConfettiEl.innerHTML = "";
   }
 
@@ -646,6 +652,8 @@
     }).catch(function () {
       if (!game || game.id !== id || game.over) return;
       game.thinking = false;
+      game.over = true;
+      clearInterval(game.timer);
       renderPanel();
       setStatus("Vyomm couldn't sit down — the engine failed to load. Check your connection and try a new game.", "bad");
       resignBtn.hidden = true;
@@ -770,7 +778,10 @@
   colourEls.forEach(function (btn) {
     btn.addEventListener("click", function () {
       chosenColour = btn.dataset.colour;
-      colourEls.forEach(function (b) { b.classList.toggle("is-active", b === btn); });
+      colourEls.forEach(function (b) {
+        b.classList.toggle("is-active", b === btn);
+        b.setAttribute("aria-pressed", String(b === btn));
+      });
     });
   });
   resignBtn.addEventListener("click", function () {

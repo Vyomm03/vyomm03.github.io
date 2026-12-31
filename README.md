@@ -1,8 +1,9 @@
 # Vyomm Mehta — Personal Website
 
 Static, GitHub-Pages-ready personal site. Vanilla HTML/CSS/JS, no build step,
-no external fonts or CDNs. All paths are relative, so it works from `file://`,
-a GitHub Pages project subpath, or a custom domain unchanged.
+with local fonts and relative site links. Serve over HTTP for Play Vyomm.
+Starting a game loads ONNX Runtime from jsDelivr and the local Maia model.
+Video thumbnails load from YouTube.
 
 Built 24 December 2026 from `personal-website-blueprint-v2.md` (all decisions
 locked: recruiters first; ivory + ink + deep teal; elegant desk avatar;
@@ -16,6 +17,9 @@ website/
 ├── index.html                  Homepage (hero, proof, timeline, cases,
 │                               skills, writing, automation, chess, contact)
 ├── styles.css
+├── theme.js                    Shared appearance settings and pre-paint theme
+├── board-controls.js           Keyboard controls and square labels
+├── play-vyomm.js               Chess game, clocks and Maia integration
 ├── script.js                   Nav, reveal, count-up, filters, avatar gaze,
 │                               intro audio/TTS, Puzzle Ladder
 ├── case-studies/
@@ -29,7 +33,7 @@ website/
     ├── display-picture.jpg     Approved DP (nav, contact, OG image)
     ├── Vyomm-Mehta-CV.pdf      Downloadable CV
     ├── pieces/                 cburnett chess pieces (12 SVGs, see Credits)
-    └── intro.mp3               ← DROP YOUR RECORDING HERE (see below)
+    └── intro.mp3               Recorded introduction
 ```
 
 ## Preview locally
@@ -37,52 +41,30 @@ website/
 Open `index.html` in a browser, or serve the folder:
 
 ```bash
-cd website && python3 -m http.server 8000
+python3 -m http.server 8000
 # then visit http://localhost:8000
 ```
 
-## Deploy to GitHub Pages (when Vyomm approves)
+## Validation
 
-Nothing is published yet — review first, then:
+Run these commands in a Python virtual environment from the repository root.
 
-1. Create a new **public** GitHub repository, e.g. `vyomm-mehta-site`
-   (or `vyomm03.github.io` if you want the root user-site URL — note that
-   name is one-per-account; your Derasar site already lives under the
-   account as a project site, so a project repo is the safe choice).
-2. Upload the **contents** of this `website/` folder to the repo root
-   (so `index.html` sits at the top level of the repo). Either drag-and-drop
-   in GitHub's web UI ("Add file → Upload files") or:
-   ```bash
-   cd website
-   git init && git add . && git commit -m "Personal website v1"
-   git branch -M main
-   git remote add origin https://github.com/vyomm03/vyomm-mehta-site.git
-   git push -u origin main
-   ```
-3. In the repo: **Settings → Pages → Build and deployment → Source:
-   "Deploy from a branch"**, branch `main`, folder `/ (root)`. Save.
-4. Wait ~1 minute. The site appears at
-   `https://vyomm03.github.io/vyomm-mehta-site/`.
-5. Check it on your phone and laptop, then update the LinkedIn profile /
-   Featured section link and the CV's website line when ready.
-6. Custom domain later (decided: start free): buy `vyommmehta.com`
-   (~₹1,000–1,100/yr, was unregistered on 24 Dec 2026 — recheck before
-   sharing the GitHub Pages link widely), add it under Settings → Pages →
-   Custom domain, and set the DNS records GitHub shows you. No code changes
-   needed; all paths are relative.
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python tests/smoke.py
+```
 
-## Known gaps / swap-ins
+The test starts a temporary loopback server. It checks all five pages,
+appearance preferences, responsive layout, keyboard play, reset timing,
+a simulated inference error and the homepage with JavaScript disabled.
+See [the audit notes](docs/accessibility-audit.md) for manual checks.
 
-- **Intro recording** — the hero "Intro" button tries `assets/intro.mp3`
-  first and falls back to browser text-to-speech reading the approved
-  script. Record in your own voice (script is in the transcript on the
-  page), save as `assets/intro.mp3`, and it replaces TTS automatically.
-  No code change.
-- **True gaze frames** — the avatar currently does a subtle
-  translate/tilt toward the cursor (touch-drag on mobile, still under
-  `prefers-reduced-motion`). Once Vyomm shares photos at different
-  angles, generate look-direction frames and swap the simulation for a
-  sprite-sheet gaze that follows the cursor properly.
+## Content and assets
+
+The hero uses a still image. The Intro button plays the bundled MP3 and
+falls back to speech synthesis when the recording is unavailable.
+
 - **Automation screenshots** — project cards use designed abstract tiles
   (initials + pattern) where screenshots will go. Drop real screenshots
   into `assets/` and replace each `.project-tile` div with an `<img>`.
@@ -101,7 +83,7 @@ Nothing is published yet — review first, then:
   bonus-material call-to-action to the site. The writing cards currently
   summarise and link to LinkedIn; add episode pages under `writing/` as
   each episode is approved and posted.
-- **Domain** — free GitHub Pages first; `vyommmehta.com` later (above).
+- **Domain** — free GitHub Pages first; `vyommmehta.com` later.
 
 ## Content rules baked in
 

@@ -12,21 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23faf6ee'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' fill='%230f5e5c' text-anchor='middle'%3EV%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#faf6ee" id="themeColorMeta">
-<script>
-  // Apply theme before first paint to prevent flash
-  (function() {
-    var stored = null;
-    try { stored = localStorage.getItem('theme'); } catch (e) { /* ignore */ }
-    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    var theme = stored || (prefersDark ? 'dark' : 'light');
-    document.documentElement.setAttribute('data-theme', theme);
-    // Update theme-color meta tag
-    var meta = document.getElementById('themeColorMeta');
-    if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#1c1a17' : '#faf6ee');
-    }
-  })();
-</script>
+<script src="theme.js"></script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -35,7 +21,7 @@
 
 <header class="nav" id="siteNav">
   <a class="nav-brand" href="#main-content" aria-label="Vyomm Mehta — home">
-    <img src="assets/display-picture.jpg" alt="Vyomm Mehta" width="34" height="34">
+    <img src="assets/display-picture.jpg" alt="" width="34" height="34">
     <span>Vyomm Mehta</span>
   </a>
   <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Open menu">
@@ -50,7 +36,7 @@
     <a href="#contact">Contact</a>
     <a class="nav-cv" href="assets/Vyomm-Mehta-CV.pdf" download>Download CV</a>
   </nav>
-  <button class="theme-toggle" id="themeToggle" aria-label="Switch to dark mode" aria-pressed="false" type="button">
+  <button class="theme-toggle" id="themeToggle" aria-label="Dark mode" aria-pressed="false" type="button">
     <span class="theme-icon">
       <span class="theme-icon-sun">
         <span class="sun-center"></span>
@@ -121,19 +107,19 @@
   <section class="proof" id="proof" aria-label="Career highlights in numbers">
     <div class="proof-grid">
       <div class="proof-item reveal">
-        <span class="proof-num"><span class="count" data-count="30">0</span>+</span>
+        <span class="proof-num"><span class="count" data-count="30">30</span>+</span>
         <span class="proof-label">IFRS technical papers &amp; policy manuals authored</span>
       </div>
       <div class="proof-item reveal">
-        <span class="proof-num"><span class="count" data-count="4">0</span>+</span>
+        <span class="proof-num"><span class="count" data-count="4">4</span>+</span>
         <span class="proof-label">Years post-qualification experience</span>
       </div>
       <div class="proof-item reveal">
-        <span class="proof-num"><span class="count" data-count="8">0</span>+</span>
+        <span class="proof-num"><span class="count" data-count="8">8</span>+</span>
         <span class="proof-label">Sectors advised — energy to government</span>
       </div>
       <div class="proof-item reveal">
-        <span class="proof-num"><span class="count" data-count="15">0</span>+</span>
+        <span class="proof-num"><span class="count" data-count="15">15</span>+</span>
         <span class="proof-label">IFRS case studies in the library</span>
       </div>
     </div>
@@ -276,13 +262,13 @@
   <section class="section" id="case-studies">
     <p class="eyebrow reveal">Accounting Advisory</p>
     <h2 class="section-title reveal">Case studies</h2>
-    <p class="section-lede reveal">I work in accounting advisory under IFRS, and the case studies featured here are drawn from my professional experience providing those services. Each one shows the judgement behind the standard — the question, the analysis, and where the numbers land. Tap a card for the short version, or read the full case.</p>
+    <p class="section-lede reveal">I work in accounting advisory under IFRS, and the case studies featured here are drawn from my professional experience providing those services. Each one shows the judgement behind the standard — the question, the analysis, and where the numbers land. Choose the short version, or read the full case.</p>
 
     <div class="filter-pills reveal" role="group" aria-label="Filter case studies by standard">
-      <button class="pill is-active" data-filter="all">All</button>
-      <button class="pill" data-filter="ias32">IAS 32</button>
-      <button class="pill" data-filter="ifrs3">IFRS 3 / 10 / 2</button>
-      <button class="pill" data-filter="ifrs15">IFRS 15</button>
+      <button class="pill is-active" aria-pressed="true" data-filter="all">All</button>
+      <button class="pill" aria-pressed="false" data-filter="ias32">IAS 32</button>
+      <button class="pill" aria-pressed="false" data-filter="ifrs3">IFRS 3 / 10 / 2</button>
+      <button class="pill" aria-pressed="false" data-filter="ifrs15">IFRS 15</button>
     </div>
 
     <div class="case-grid">
@@ -295,8 +281,8 @@
           <p><strong>Problem.</strong> The group must stand ready to pay cash for shares it does not yet own, at a formula price, if the minority exercises.</p>
           <p><strong>Judgement.</strong> IAS 32.23: a contractual obligation to purchase own equity for cash creates a financial liability at the present value of the redemption amount — even though the underlying shares remain equity of the subsidiary.</p>
           <p><strong>Conclusion.</strong> Recognise the put liability, decide where the debit goes (equity), and remeasure each period. The NCI question and the liability question are separate — and both must be answered.</p>
-          <a class="case-link" href="case-studies/ias-32-options-over-minority-shares.html">Read full case study →</a>
         </div>
+        <a class="case-link" href="case-studies/ias-32-options-over-minority-shares.html">Read full case study →</a>
       </article>
 
       <article class="case-card reveal" data-standard="ifrs3">
@@ -308,8 +294,8 @@
           <p><strong>Problem.</strong> Legally, the listed entity is the parent. Economically, the private company's shareholders hold the majority of votes and board seats after the deal.</p>
           <p><strong>Judgement.</strong> IFRS 3's reverse-acquisition guidance: identify the accounting acquirer by control indicators, not legal form. The private company is the acquirer; the listed shell is the acquiree.</p>
           <p><strong>Conclusion.</strong> Consolidated statements continue the private company's history, its assets stay at book value, and the excess paid for the listing is an IFRS 2 listing expense — not goodwill.</p>
-          <a class="case-link" href="case-studies/reverse-acquisition.html">Read full case study →</a>
         </div>
+        <a class="case-link" href="case-studies/reverse-acquisition.html">Read full case study →</a>
       </article>
 
       <article class="case-card reveal" data-standard="ifrs15">
@@ -321,8 +307,8 @@
           <p><strong>Problem.</strong> A BOOT arrangement where the grantor guarantees part of the payments and user demand covers the rest.</p>
           <p><strong>Judgement.</strong> IFRIC 12 splits the consideration: the guaranteed portion is a financial asset; the demand-risk portion is an intangible asset. Construction and operation are separate performance obligations under IFRS 15.</p>
           <p><strong>Conclusion.</strong> One contract, three accounting answers — construction revenue at fair value, finance income on the receivable, and amortisation of the licence. The split drives every number that follows.</p>
-          <a class="case-link" href="case-studies/ifrs-15-service-concession.html">Read full case study →</a>
         </div>
+        <a class="case-link" href="case-studies/ifrs-15-service-concession.html">Read full case study →</a>
       </article>
     </div>
   </section>
@@ -437,9 +423,10 @@
     <h2 class="section-title reveal">Chess — the Puzzle Ladder</h2>
     <p class="section-lede reveal">Chess is my hobby — I play daily and explain my games on YouTube, Road to 1000 ELO, mistakes included. These ten puzzles are for you — and all ten are from my own Chess.com games, moves I found and moves I missed. They rise from a 300 ELO back-rank mate to a 1600 ELO finish, White to move in every one. How far up the ladder can you climb?</p>
 
+    <p class="chess-help" id="boardHelp">Keyboard controls — use arrow keys to move around either board and Enter or Space to select a square.</p>
     <div class="chess-layout">
       <div class="chess-board-wrap reveal">
-        <div class="chess-board" id="chessBoard" role="grid" aria-label="Chess puzzle board"></div>
+        <div class="chess-board" id="chessBoard" role="group" aria-describedby="boardHelp" aria-label="Chess puzzle board"></div>
         <div class="chess-confetti" id="chessConfetti" aria-hidden="true"></div>
         <div class="chess-wrong-stamp" id="chessWrongStamp" hidden aria-hidden="true"><span class="stamp-x">&#10007;</span><span class="stamp-pill">Not that one</span></div>
         <p class="chess-message" id="chessMessage" aria-live="polite"></p>
@@ -484,7 +471,7 @@
           <span class="pv-clock" id="pvClockTop">5:00</span>
         </div>
         <div class="pv-board-stage">
-          <div class="chess-board" id="pvBoard" role="grid" aria-label="Play Vyomm chess board"></div>
+          <div class="chess-board" id="pvBoard" role="group" aria-describedby="boardHelp" aria-label="Play Vyomm chess board"></div>
           <div class="pv-overlay" id="pvOverlay">
             <p class="pv-overlay-title" id="pvOverlayTitle">Do you fancy a game?</p>
             <p class="pv-overlay-sub" id="pvOverlaySub">Play Vyomm — my moves, my level, my blunders included. Pick a clock:</p>
@@ -495,9 +482,9 @@
               <button class="pv-pill" data-tc="10" type="button">10 min</button>
             </div>
             <div class="pv-colour" role="group" aria-label="Choose your colour">
-              <button class="pv-colour-btn is-active" data-colour="w" type="button"><img class="pv-colour-piece" src="assets/pieces/wK.svg" alt="" width="45" height="45">White</button>
-              <button class="pv-colour-btn" data-colour="random" type="button">Random</button>
-              <button class="pv-colour-btn" data-colour="b" type="button"><img class="pv-colour-piece" src="assets/pieces/bK.svg" alt="" width="45" height="45">Black</button>
+              <button class="pv-colour-btn is-active" data-colour="w" aria-pressed="true" type="button"><img class="pv-colour-piece" src="assets/pieces/wK.svg" alt="" width="45" height="45">White</button>
+              <button class="pv-colour-btn" data-colour="random" aria-pressed="false" type="button">Random</button>
+              <button class="pv-colour-btn" data-colour="b" aria-pressed="false" type="button"><img class="pv-colour-piece" src="assets/pieces/bK.svg" alt="" width="45" height="45">Black</button>
             </div>
           </div>
           <div class="pv-promo" id="pvPromo" hidden></div>
@@ -578,8 +565,16 @@
   </p>
   <p class="footer-quiet">Also built with care: <a href="https://vyomm03.github.io/Jain-Derasars/" target="_blank" rel="noopener">Borivali Derasar Yatra</a></p>
   <p class="footer-quiet">Built with HTML, CSS and love.</p>
+  <label class="theme-setting">Appearance
+    <select id="themePreference">
+      <option value="system">System</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
+  </label>
 </footer>
 
+<script src="board-controls.js"></script>
 <script src="script.js"></script>
 <script src="play-vyomm.js" defer></script>
 </body>

@@ -3,50 +3,6 @@
   "use strict";
   var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ---------- Theme toggle ---------- */
-  function getStoredTheme() {
-    try { return localStorage.getItem("theme"); } catch (e) { return null; }
-  }
-  function setStoredTheme(theme) {
-    try { localStorage.setItem("theme", theme); } catch (e) { /* ignore */ }
-  }
-  function updateThemeColor(theme) {
-    var meta = document.getElementById("themeColorMeta");
-    if (meta) {
-      meta.setAttribute("content", theme === "dark" ? "#1c1a17" : "#faf6ee");
-    }
-  }
-  
-  var themeToggle = document.getElementById("themeToggle");
-  if (themeToggle) {
-    // Set initial ARIA state based on current theme
-    var initialTheme = document.documentElement.getAttribute("data-theme") || "light";
-    var isDark = initialTheme === "dark";
-    themeToggle.setAttribute("aria-pressed", String(isDark));
-    themeToggle.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
-    
-    themeToggle.addEventListener("click", function () {
-      var html = document.documentElement;
-      var current = html.getAttribute("data-theme") || "light";
-      var next = current === "light" ? "dark" : "light";
-      
-      // Add transition class for smooth color change
-      if (!reducedMotion) {
-        html.classList.add("theme-transition");
-        setTimeout(function() {
-          html.classList.remove("theme-transition");
-        }, 400);
-      }
-      
-      html.setAttribute("data-theme", next);
-      setStoredTheme(next);
-      updateThemeColor(next);
-      var isDark = next === "dark";
-      themeToggle.setAttribute("aria-pressed", String(isDark));
-      themeToggle.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
-    });
-  }
-
   /* ---------- Year ---------- */
   var yearEl = document.getElementById("year");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
@@ -70,6 +26,7 @@
       if (e.target.tagName === "A") {
         navLinks.classList.remove("is-open");
         navToggle.setAttribute("aria-expanded", "false");
+        navToggle.setAttribute("aria-label", "Open menu");
       }
     });
   }
@@ -90,6 +47,7 @@
     revealEls.forEach(function (el, i) {
       el.style.transitionDelay = Math.min(i % 4, 3) * 70 + "ms";
       revealObs.observe(el);
+      el.classList.add("reveal-pending");
     });
   }
 
@@ -124,8 +82,9 @@
   var caseCards = document.querySelectorAll(".case-card");
   pills.forEach(function (pill) {
     pill.addEventListener("click", function () {
-      pills.forEach(function (p) { p.classList.remove("is-active"); });
+      pills.forEach(function (p) { p.classList.remove("is-active"); p.setAttribute("aria-pressed", "false"); });
       pill.classList.add("is-active");
+      pill.setAttribute("aria-pressed", "true");
       var f = pill.getAttribute("data-filter");
       caseCards.forEach(function (card) {
         var show = f === "all" || card.getAttribute("data-standard") === f;
@@ -609,6 +568,7 @@
 
     function render(lastMove, hintSquare, wrongMove) {
       var targets = state.selected ? legalMovesFrom(state.placement, state.selected) : [];
+      var restoreFocus = boardControls.beforeRender(boardEl);
       boardEl.innerHTML = "";
       for (var rank = 7; rank >= 0; rank--) {
         for (var file = 0; file < 8; file++) {
@@ -616,7 +576,6 @@
           var btn = document.createElement("button");
           btn.type = "button";
           btn.className = "sq " + ((file + rank) % 2 === 1 ? "sq-light" : "sq-dark");
-          btn.setAttribute("role", "gridcell");
           btn.dataset.square = sq;
           if (state.selected === sq) btn.classList.add("is-selected");
           if (targets.indexOf(sq) !== -1) {
@@ -626,8 +585,7 @@
           if (hintSquare === sq) btn.classList.add("is-hint");
           if (wrongMove && (wrongMove.slice(0, 2) === sq || wrongMove.slice(2, 4) === sq)) btn.classList.add("is-wrong-square");
           var piece = state.placement[sq];
-          var label = sq + (piece ? ", " + (piece === piece.toUpperCase() ? "white " : "black ") + piece.toUpperCase() : ", empty");
-          btn.setAttribute("aria-label", label);
+          btn.setAttribute("aria-label", boardControls.label(sq, piece, btn));
           if (piece) {
             var img = document.createElement("img");
             img.className = "piece-img";
@@ -651,6 +609,7 @@
           boardEl.appendChild(btn);
         }
       }
+      restoreFocus();
     }
 
     function setMessage(text, kind) {
@@ -675,7 +634,9 @@
       }
     }
 
+    var moveTimer;
     function loadPuzzle(idx) {
+      clearTimeout(moveTimer);
       state.idx = idx;
       state.placement = Object.assign({}, PUZZLES[idx].placement);
       state.step = 0;
@@ -826,7 +787,7 @@
       /* Opponent reply */
       state.busy = true;
       setMessage("Good. Black replies…");
-      setTimeout(function () {
+      moveTimer = setTimeout(function () {
         var reply = state.candidates[0][state.step];
         applyMove(reply);
         state.step += 1;
@@ -838,7 +799,7 @@
     }
 
     document.getElementById("hintBtn").addEventListener("click", function () {
-      if (state.finished) return;
+      if (state.finished || state.busy) return;
       state.flawed = true;
       state.score = Math.max(0, state.score - 20);
       var next = state.candidates[0][state.step];
@@ -848,7 +809,7 @@
     });
 
     document.getElementById("solutionBtn").addEventListener("click", function () {
-      if (state.finished) return;
+      if (state.finished || state.busy) return;
       state.flawed = true;
       state.busy = true;
       var line = state.candidates[0].slice(state.step);
@@ -859,7 +820,7 @@
         applyMove(line[i]);
         render(line[i], null);
         i += 1;
-        setTimeout(playNext, reducedMotion ? 80 : 650);
+        moveTimer = setTimeout(playNext, reducedMotion ? 80 : 650);
       })();
     });
 
